@@ -1,0 +1,47 @@
+-- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
+module
+
+import StronglyPolyVI
+import RegistrySolution
+
+#check @OrthantReduction.local_min_dichotomy
+#print axioms OrthantReduction.local_min_dichotomy
+
+#check @StronglyPolyVI.t01_inertia_one_characterization
+#print axioms StronglyPolyVI.t01_inertia_one_characterization
+
+#check @StronglyPolyVI.t02_frozen_solution_set_and_outside_sign_collapse
+#print axioms StronglyPolyVI.t02_frozen_solution_set_and_outside_sign_collapse
+
+#check @StronglyPolyVI.t03_envelope_local_optimality_and_unboundedness_rays
+#print axioms StronglyPolyVI.t03_envelope_local_optimality_and_unboundedness_rays
+
+#check @StronglyPolyVI.t04_monotone_det_joint_lcp_and_recession
+#print axioms StronglyPolyVI.t04_monotone_det_joint_lcp_and_recession
+
+#check @StronglyPolyVI.t05_radical_free_proxy_and_orthogonal_log_projection
+#print axioms StronglyPolyVI.t05_radical_free_proxy_and_orthogonal_log_projection
+
+#check @StronglyPolyVI.t06_game_and_feedback_reductions
+#print axioms StronglyPolyVI.t06_game_and_feedback_reductions
+
+#check @StronglyPolyVI.t07_sparsity_two_bimatrix_circuit_reduction
+#print axioms StronglyPolyVI.t07_sparsity_two_bimatrix_circuit_reduction
+
+#check @StronglyPolyVI.t08_sparsity_four_symmetric_nash_reduction
+#print axioms StronglyPolyVI.t08_sparsity_four_symmetric_nash_reduction
+
+#check @StronglyPolyVI.t09_entrywise_positive_lcp_and_strict_copositive_box
+#print axioms StronglyPolyVI.t09_entrywise_positive_lcp_and_strict_copositive_box
+
+#check @StronglyPolyVI.t10_unit_cube_avi_lifting_and_clamping_fixp
+#print axioms StronglyPolyVI.t10_unit_cube_avi_lifting_and_clamping_fixp
+
+#check @StronglyPolyVI.t11_integer_perturbation_and_cramer_face_stationarity
+#print axioms StronglyPolyVI.t11_integer_perturbation_and_cramer_face_stationarity
+
+#check @StronglyPolyVI.t12_two_direction_local_min_separation_and_non_isolation
+#print axioms StronglyPolyVI.t12_two_direction_local_min_separation_and_non_isolation
+
+#check @StronglyPolyVI.nv_canonical2DCircuit_nonempty
+#print axioms StronglyPolyVI.nv_canonical2DCircuit_nonempty

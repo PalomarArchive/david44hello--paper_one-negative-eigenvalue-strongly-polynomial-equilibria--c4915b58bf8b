@@ -1,0 +1,135 @@
+version: v0.4
+project:
+  name: Decoding orthant boundedness from local minima while preserving negative inertia
+  description: >-
+    Lean proves the matrix reduction behind Theorem 1.6 for symmetric
+    integer matrices of arbitrary negative index, including two. A
+    diagonal shift and two simplex lifts preserve the index. Any point
+    within sup distance δ < 1/2 of any local minimum on the cube or
+    padded simplex decides whether the original quadratic is bounded
+    below on the nonnegative orthant. On the doubled simplex boundedness
+    is equivalent to existence of an isolated local minimum. The proof
+    includes copositive forms vanishing at nonzero vectors. Discrete hardness,
+    complexity classifications and equilibrium algorithms are separate.
+  authors: [Dave Goel]
+  license: Apache-2.0
+  responsible_maintainers: [Dave Goel]
+classification:
+  arxiv: [math.OC, cs.CC]
+  msc2020: [90C20, 15A18, 90C26]
+sources:
+- title: One Negative Eigenvalue Yields Strongly Polynomial Equilibrium Computation, While Two Are PPAD-Complete
+  authors: [Dave Goel]
+  id: 10.5281/zenodo.25175114
+  type: paper
+  location: https://doi.org/10.5281/zenodo.25175114
+  relationship: formalizes
+  note: >-
+    Public v1.02 TeX, lines 281–288 and 1239–1291. The comparison
+    covers the mathematical reduction used in parts 1 and 2 of
+    Theorem 1.6, starting from the integer orthant instance.
+- title: Standard Quadratic Programming Is NP-Hard with One Negative Direction
+  authors: [Yilin Chen, Yong Xia]
+  id: 10.48550/arXiv.2612.16731
+  type: paper
+  location: https://arxiv.org/abs/2612.16731
+  relationship: background
+  note: >-
+    The paper uses the discrete reduction of Lemma 3 and Corollary 3
+    for hardness. That result is outside the Lean comparison.
+- title: Some NP-complete problems in quadratic and nonlinear programming
+  authors: [Katta G. Murty, Santosh N. Kabadi]
+  id: 10.1007/BF02592948
+  type: paper
+  location: https://doi.org/10.1007/BF02592948
+  relationship: background
+  note: Background on the complexity of copositivity and quadratic optimization.
+- title: On the complexity of finding a local minimizer of a quadratic function over a polytope
+  authors: [Amir Ali Ahmadi, Jeffrey Zhang]
+  id: 10.1007/s10107-021-01714-2
+  type: paper
+  location: https://doi.org/10.1007/s10107-021-01714-2
+  relationship: background
+  note: Earlier work on finding local minimizers of quadratic functions.
+related_formalizations:
+- id: lean/StronglyPolyVI/Core/Basic.lean
+  relationship: adapts
+  note: Spectral inertia, compact domains, relative minima and both simplex lifts.
+- id: lean/StronglyPolyVI/Theorems/T11_IntegerPerturbationCramer.lean
+  relationship: adapts
+  note: >-
+    The comparison adapts the integer perturbation and Cramer argument,
+    supplies a minimizing witness and handles the weakly copositive boundary.
+- id: lean/StronglyPolyVI/Theorems/T12_LocalMinSeparation.lean
+  relationship: extends
+  note: >-
+    The comparison adapts the radial and isolation arguments and
+    generalizes both inertia calculations from index two to any index.
+status:
+  completeness: partial
+  scope: >-
+    OrthantReduction.local_min_dichotomy alone is compared. Its inputs
+    are a nonempty finite index set, a symmetric integer matrix and
+    an integer entry bound W ≥ 1. No optimizer, spectral gap,
+    nonsingularity or strict copositivity promise is assumed.
+    RegistrySolution imports only Mathlib. RegistryChallenge contains
+    one intentional comparison placeholder. The solution and supporting
+    library have no open proofs or custom axioms. The twelve supporting
+    results and one circuit consistency example are separate.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  methods:
+  - method: agent
+    tool_setup: >-
+      Under the author's direction Google Gemini developed the supporting
+      library. OpenAI Codex adapted and generalized the integer perturbation
+      and local minimum arguments, proved the combined reduction and
+      prepared the comparison. Separate OpenAI Codex and Google Gemini
+      sessions independently reviewed the statement and scope. No human
+      review is claimed.
+fidelity:
+  divergences: >-
+    The proof applies to every negative index, including two. It includes
+    existence of minima and the bounded case with nontrivial zeros.
+    The doubled simplex has no isolated local minimizer on unbounded
+    inputs, the YES case of the paper's isolation problem. The statement
+    uses sup distance. Rational encoding and bit bounds, the Euclidean
+    implication, the Subset Sum source reduction, NP, coNP and PPAD
+    classifications and the strongly polynomial algorithms are outside
+    the comparison.
+review:
+  status: agent-reviewed
+  reviewers:
+  - OpenAI Codex
+  - Google Gemini
+  notes: >-
+    Independent sessions checked the diagonal shift, preserved indices,
+    compact domains, two cases, isolation polarity and approximation
+    quantifiers against Theorem 1.6.
+alignment:
+  namespace: OrthantReduction
+  statements:
+  - source: >-
+      Let B be a symmetric integer matrix of size N ≥ 1, viewed over
+      the reals, with entries bounded in magnitude by an integer W ≥ 1.
+      Set ε = 1/(2 (N+1)! (NW)^(N+1)), C = B + εI. Every nonempty
+      principal submatrix of C is nonsingular. The forms xᵀCx on the
+      unit cube, xᵀCx on the simplex with slack s and (u+v)ᵀC(u+v)
+      on the doubled simplex with slack s have local minimizers and
+      preserve B's negative index, also on both simplex tangent spaces.
+      If xᵀBx is bounded below on x ≥ 0, the origin and the two slack
+      vertices are the unique local minima, all strict. Otherwise some
+      simplex point p has pᵀCp ≤ −ε, every cube local minimizer has
+      a coordinate one, every padded simplex local minimizer has s = 0,
+      and no doubled simplex local minimizer is isolated. Thus boundedness
+      is equivalent to existence of an isolated minimum on the doubled
+      simplex. For any 0 ≤ δ < 1/2 and any point within sup distance δ
+      of a local minimizer, boundedness is equivalent to every coordinate
+      being at most δ on the cube problem, or to the slack coordinate
+      being at least 1−δ on the padded problem. Feasibility of that
+      approximate point is unnecessary.
+    lean: OrthantReduction.local_min_dichotomy
+    module: RegistryChallenge
+    status: proved
