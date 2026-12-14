@@ -1,7 +1,9 @@
 # One Negative Eigenvalue Yields Strongly Polynomial Equilibrium Computation, While Two Are PPAD-Complete
 
 **Author:** Dave Goel (ORCID: 0009-0008-7568-1943)  
-**Version:** `v1.02` (December 13, 2026)
+**Version:** `v1.02` (December 13, 2026)  
+**Zenodo Concept DOI:** https://doi.org/10.5281/zenodo.25175114  
+**Hexagon:** https://hexagonmath.org/2612.01927
 
 ## Abstract
 
