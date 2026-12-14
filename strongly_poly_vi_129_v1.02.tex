@@ -1,0 +1,1419 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,graphicx,xcolor,microtype,needspace}
+\usepackage[noadjust]{cite}
+\usepackage[margin=0.92in]{geometry}
+\raggedbottom
+\emergencystretch=1.5em
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{patterns,arrows.meta,shapes.geometric}
+\usepackage{xurl}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
+
+\definecolor{spPrior}{HTML}{2D9A84}
+\definecolor{spNew}{HTML}{0F6A57}
+\definecolor{weakAmber}{HTML}{EAB543}
+\definecolor{openGray}{HTML}{E5E9F0}
+\definecolor{partialPink}{HTML}{F0B8B8}
+\definecolor{hardPrior}{HTML}{C9544D}
+\definecolor{hardNew}{HTML}{96141F}
+\definecolor{wallGold}{HTML}{F2C94C}
+\definecolor{archNavy}{HTML}{1B3B6F}
+\definecolor{archSlate}{HTML}{4A5568}
+
+\hypersetup{
+  pdftitle={One Negative Eigenvalue Yields Strongly Polynomial Equilibrium Computation, While Two Are PPAD-Complete},
+  pdfauthor={Dave Goel}
+}
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\aff}{aff}
+\DeclareMathOperator{\dir}{dir}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\AVI}{AVI}
+\DeclareMathOperator{\LCP}{LCP}
+
+\title[One Negative Eigenvalue Equilibria Are Strongly Polynomial]{One Negative Eigenvalue Yields Strongly Polynomial Equilibrium Computation, While Two Are PPAD-Complete}
+\author[Dave Goel]{Dave Goel\\[6pt]\normalfont\footnotesize\NoCaseChange{First version: December 13, 2026. This version: December 13, 2026.}}
+\subjclass[2020]{Primary 90C33, 90C20, 91A10; Secondary 68Q17, 68Q25, 90C05}
+\keywords{affine variational inequalities, strongly polynomial algorithms, nonconvex quadratic programming, linear complementarity, bimatrix games, PPAD-completeness}
+
+\begin{document}
+
+\begin{abstract}
+We prove exact complexity dichotomies separating one from two negative eigenvalues across continuous equilibrium computation, nonconvex quadratic optimization, and unbounded complementarity over polyhedra. When the operator's symmetric part restricted to the polyhedron's affine direction space has at most one negative eigenvalue, deterministic strongly polynomial algorithms over arbitrary real inputs solve compact and unbounded affine variational inequalities (returning a solution or nonpositive recession direction), decide quadratic boundedness and compute exact relative local minimizers with certified optimality radii (separating local minimization from NP-hard global minimization), jointly solve total $P$-matrix and strictly copositive complementarity, and compute exact equilibria of rank-one bilinear games, one-positive-eigenvalue symmetric games, and scalar-feedback variational inequalities. At two negative eigenvalues, matching sharp barriers hold: PPAD-completeness for sparsity-two bimatrix games, sparsity-four symmetric games and unit-cube variational inequalities, and entrywise-positive complementarity; NP-hardness to approximate any local minimizer within distance $< 1/2$; and coNP-completeness of deciding boundedness below.
+\end{abstract}
+
+\maketitle
+
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+
+Let $P = \{x \in \mathbb{R}^d : Ax \le b\}$ be an explicitly given polyhedron described by $A \in \mathbb{R}^{m \times d}$ and $b \in \mathbb{R}^m$, and let $V = \operatorname{dir}(\operatorname{aff} P) \subseteq \mathbb{R}^d$ be the linear subspace parallel to its affine hull. Given $G \in \mathbb{R}^{d \times d}$ and $q \in \mathbb{R}^d$, the \textbf{affine variational inequality} $\mathrm{AVI}(P, G, q)$ asks for a point $x \in P$ satisfying
+\[
+ (Gx + q)^T(y - x) \ge 0 \qquad \text{for all } y \in P.
+\]
+When $G$ is symmetric, solutions of $\mathrm{AVI}(P, G, q)$ are precisely the Karush--Kuhn--Tucker (first-order stationary) points of the quadratic program
+\[
+ \min_{x \in P} f(x), \qquad f(x) = \tfrac{1}{2} x^T G x + q^T x,
+\]
+while every relative local minimizer of $f$ on $P$ satisfies $\mathrm{AVI}(P, G, q)$ as a necessary condition. Choosing any full-column-rank basis matrix $R \in \mathbb{R}^{d \times k}$ ($k = \dim V$) for $V$, write $\bar{G} = R^T G R$ and $\bar{S} = \tfrac{1}{2} R^T(G + G^T) R$ for the compressed operator and symmetric part on $V$. By Sylvester's law of inertia, the numbers of strictly negative and strictly positive eigenvalues $\nu_-(\bar{S})$ and $\nu_+(\bar{S})$ (counted with multiplicity) are independent of the choice of basis $R$.
+\begin{figure}[!tbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  cell/.style={draw=white, line width=1.0pt, minimum width=3.85cm, text width=3.68cm, minimum height=0.84cm, align=center, inner sep=1.5pt},
+  spprior/.style={cell, fill=spPrior!18, draw=spPrior!75, line width=0.8pt, text=spNew!90!black},
+  spnew/.style={cell, fill=spPrior!34, draw=spNew, line width=1.25pt, text=spNew!70!black, font=\scriptsize\bfseries},
+  weakc/.style={cell, fill=weakAmber!65, draw=weakAmber!85!black, line width=0.8pt, text=black},
+  openc/.style={cell, fill=openGray!65, draw=black!25, densely dashed, line width=0.5pt, text=archSlate},
+  partialc/.style={cell, fill=partialPink!70, draw=hardPrior!70, line width=0.8pt, text=hardNew!90!black},
+  hardprior/.style={cell, fill=hardPrior, draw=white, line width=1.0pt, text=white},
+  hardnew/.style={cell, fill=hardNew, draw=white, line width=1.0pt, text=white, font=\scriptsize\bfseries},
+  rowlab/.style={anchor=east, align=right, font=\scriptsize, inner sep=4pt}
+]
+\def\cw{3.85}
+\def\ch{0.84}
+
+\node[anchor=west, font=\footnotesize\bfseries] at (0, 5.45)
+  {(a) BEFORE THIS PAPER --- Fragmented Inertia Landscape (Open Gaps at $\nu_- = 1$ and $\nu_- = 2$)};
+
+\node[rowlab] at (-0.10, 0.5*\ch) {Unbounded QP Boundedness\\[-1pt]{\tiny (inertia $\nu_-(\bar{S})$)}};
+\node[rowlab] at (-0.10, 1.5*\ch) {Compact QP Local Min.\\[-1pt]{\tiny (inertia $\nu_-(\bar{S})$)}};
+\node[rowlab] at (-0.10, 2.5*\ch) {Unbounded LCP\\[-1pt]{\tiny ($P$-matrix / Strict Copos.)}};
+\node[rowlab] at (-0.10, 3.5*\ch) {Symmetric Nash $(C,C^T)$\\[-1pt]{\tiny ($\nu_+(\tfrac{1}{2}(C+C^T)|_{e^\perp})$)}};
+\node[rowlab] at (-0.10, 4.5*\ch) {Bimatrix / Bilinear Nash\\[-1pt]{\tiny ($\operatorname{rank} R_X^T(A+B)R_Y$)}};
+\node[rowlab] at (-0.10, 5.5*\ch) {Compact / $[0,1]^N$ AVI\\[-1pt]{\tiny (inertia $\nu_-(\bar{S})$)}};
+
+\node[spprior]   at (0.5*\cw, 5.5*\ch) {Strongly Poly\\[-1pt]\cite{OAI26}};
+\node[openc]     at (1.5*\cw, 5.5*\ch) {Open};
+\node[openc]     at (2.5*\cw, 5.5*\ch) {Open};
+\node[hardprior] at (3.5*\cw, 5.5*\ch) {PPAD-complete\\[-1pt](general)};
+
+\node[spprior]   at (0.5*\cw, 4.5*\ch) {Strongly Poly\\[-1pt](LP, \cite{OAI26})};
+\node[weakc]     at (1.5*\cw, 4.5*\ch) {Weakly Poly only\\[-1pt](rational \cite{AGMS11,AGMSvS21})};
+\node[partialc]  at (2.5*\cw, 4.5*\ch) {PPAD announced\\[-1pt]\cite{COPY} (sparsity open)};
+\node[hardprior] at (3.5*\cw, 4.5*\ch) {PPAD-complete\\[-1pt]($r \ge 3$, {\hypersetup{citecolor=white}\cite{Meh14}})};
+
+\node[spprior]   at (0.5*\cw, 3.5*\ch) {Strongly Poly\\[-1pt]\cite{OAI26}};
+\node[openc]     at (1.5*\cw, 3.5*\ch) {Open};
+\node[openc]     at (2.5*\cw, 3.5*\ch) {Open};
+\node[partialc]  at (3.5*\cw, 3.5*\ch) {PPAD-hard only\\[-1pt]at rank $\ge 6$ \cite{Meh14}};
+
+\node[spprior]   at (0.5*\cw, 2.5*\ch) {Strongly Poly\\[-1pt]\cite{OAI26}};
+\node[openc]     at (1.5*\cw, 2.5*\ch) {Open};
+\node[openc]     at (2.5*\cw, 2.5*\ch) {Open};
+\node[openc]     at (3.5*\cw, 2.5*\ch) {Open ($P$-matrix\\[-1pt]\& strict copos.)};
+
+\node[spprior]   at (0.5*\cw, 1.5*\ch) {Strongly Poly\\[-1pt]\cite{OAI26}};
+\node[openc]     at (1.5*\cw, 1.5*\ch) {Open (Global NP-hard\\[-1pt]\cite{CX26,PV91})};
+\node[openc]     at (2.5*\cw, 1.5*\ch) {Open};
+\node[hardprior] at (3.5*\cw, 1.5*\ch) {NP-hard {\hypersetup{citecolor=white}\cite{AZ22}}\\[-1pt]KKT: CLS {\hypersetup{citecolor=white}\cite{FGHS24}}};
+
+\node[spprior]   at (0.5*\cw, 0.5*\ch) {Strongly Poly\\[-1pt]\cite{OAI26}};
+\node[openc]     at (1.5*\cw, 0.5*\ch) {Open};
+\node[hardprior] at (2.5*\cw, 0.5*\ch) {coNP-complete\\[-1pt]on $\mathbb{R}_{\ge 0}^n$ {\hypersetup{citecolor=white}\cite{CX26}}};
+\node[hardprior] at (3.5*\cw, 0.5*\ch) {coNP-complete\\[-1pt]{\hypersetup{citecolor=white}\cite{CX26,MK87}}};
+
+\draw[black!60, line width=0.5pt] (0,0) rectangle (4*\cw, 6*\ch);
+
+\node[align=center, font=\scriptsize] at (0.5*\cw, -0.40) {$\nu_- = 0$\\(Monotone / Rank 0)};
+\node[align=center, font=\scriptsize] at (1.5*\cw, -0.40) {$\nu_- = 1$\\(One Neg.\ Direction)};
+\node[align=center, font=\scriptsize] at (2.5*\cw, -0.40) {$\nu_- = 2$\\(Two Neg.\ Directions)};
+\node[align=center, font=\scriptsize] at (3.5*\cw, -0.40) {$\nu_- \ge 3$\\(General Indefinite)};
+
+\begin{scope}[yshift=-7.15cm]
+\node[anchor=west, font=\footnotesize\bfseries] at (0, 5.75)
+  {(b) AFTER THIS PAPER (Theorems 1.1--1.6) --- Sharp Universal $\nu_- = 1$ vs.\ $\nu_- = 2$ Phase Wall};
+\node[anchor=east, font=\scriptsize\bfseries, text=spNew] at (1.92*\cw, 5.30)
+  {$\leftarrow$ Strongly Polynomial over $\mathbb{R}$ (all 6 classes)};
+\node[anchor=west, font=\scriptsize\bfseries, text=hardNew] at (2.08*\cw, 5.30)
+  {Sharp Hardness Barrier (all 6 classes) $\rightarrow$};
+
+\node[rowlab] at (-0.10, 0.5*\ch) {Unbounded QP Boundedness\\[-1pt]{\tiny (inertia $\nu_-(\bar{S})$)}};
+\node[rowlab] at (-0.10, 1.5*\ch) {Compact QP Local Min.\\[-1pt]{\tiny (inertia $\nu_-(\bar{S})$)}};
+\node[rowlab] at (-0.10, 2.5*\ch) {Unbounded LCP\\[-1pt]{\tiny ($P$-matrix / Strict Copos.)}};
+\node[rowlab] at (-0.10, 3.5*\ch) {Symmetric Nash $(C,C^T)$\\[-1pt]{\tiny ($\nu_+(\tfrac{1}{2}(C+C^T)|_{e^\perp})$)}};
+\node[rowlab] at (-0.10, 4.5*\ch) {Bimatrix / Bilinear Nash\\[-1pt]{\tiny ($\operatorname{rank} R_X^T(A+B)R_Y$)}};
+\node[rowlab] at (-0.10, 5.5*\ch) {Compact / $[0,1]^N$ AVI\\[-1pt]{\tiny (inertia $\nu_-(\bar{S})$)}};
+
+\node[spprior]   at (0.5*\cw, 5.5*\ch) {Strongly Poly\\[-1pt]\cite{OAI26}};
+\node[spnew]     at (1.5*\cw, 5.5*\ch) {Strongly Poly / $\mathbb{R}$\\[-1pt](Thm.\ 1.1)};
+\node[hardnew]   at (2.5*\cw, 5.5*\ch) {PPAD-complete\\[-1pt]$[0,1]^N$, supp 4 (1.5)};
+\node[hardprior] at (3.5*\cw, 5.5*\ch) {PPAD-complete};
+
+\node[spprior]   at (0.5*\cw, 4.5*\ch) {Strongly Poly\\[-1pt](LP, \cite{OAI26})};
+\node[spnew]     at (1.5*\cw, 4.5*\ch) {Strongly Poly / $\mathbb{R}$\\[-1pt](Thm.\ 1.4(1))};
+\node[hardnew]   at (2.5*\cw, 4.5*\ch) {PPAD-complete\\[-1pt]$|\mathrm{supp}(A{+}B)|{=}2$ (1.5)};
+\node[hardprior] at (3.5*\cw, 4.5*\ch) {PPAD-complete};
+
+\node[spprior]   at (0.5*\cw, 3.5*\ch) {Strongly Poly\\[-1pt]\cite{OAI26}};
+\node[spnew]     at (1.5*\cw, 3.5*\ch) {Strongly Poly / $\mathbb{R}$\\[-1pt]+ local max (1.4(2))};
+\node[hardnew]   at (2.5*\cw, 3.5*\ch) {PPAD-complete\\[-1pt]0-diag, supp 4 (1.5)};
+\node[hardprior] at (3.5*\cw, 3.5*\ch) {PPAD-complete};
+
+\node[spprior]   at (0.5*\cw, 2.5*\ch) {Strongly Poly\\[-1pt]\cite{OAI26}};
+\node[spnew]     at (1.5*\cw, 2.5*\ch) {Strongly Poly / $\mathbb{R}$\\[-1pt]joint $P$/copos.\ (1.3)};
+\node[hardnew]   at (2.5*\cw, 2.5*\ch) {Strict copos.: PPAD\\[-1pt]$G_{ij}{\ge}1, q{=}-\mathbf{1}$ (1.5)};
+\node[partialc]  at (3.5*\cw, 2.5*\ch) {Strict copos.: PPAD\\[-1pt]($P$-matrix: Open)};
+
+\node[spprior]   at (0.5*\cw, 1.5*\ch) {Strongly Poly\\[-1pt]\cite{OAI26}};
+\node[spnew]     at (1.5*\cw, 1.5*\ch) {Strongly Poly / $\mathbb{R}$\\[-1pt]local min + $\rho$ (1.2)};
+\node[hardnew]   at (2.5*\cw, 1.5*\ch) {NP-hard ($\delta < 1/2$)\\[-1pt]$\Delta_{n+1}, [0,1]^n$ (1.6)};
+\node[hardprior] at (3.5*\cw, 1.5*\ch) {NP-hard};
+
+\node[spprior]   at (0.5*\cw, 0.5*\ch) {Strongly Poly\\[-1pt]\cite{OAI26}};
+\node[spnew]     at (1.5*\cw, 0.5*\ch) {Strongly Poly / $\mathbb{R}$\\[-1pt]ray / local min (1.2)};
+\node[hardprior] at (2.5*\cw, 0.5*\ch) {coNP-complete\\[-1pt]on $\mathbb{R}_{\ge 0}^n$ {\hypersetup{citecolor=white}\cite{CX26}}};
+\node[hardprior] at (3.5*\cw, 0.5*\ch) {coNP-complete};
+
+\draw[black!60, line width=0.5pt] (0,0) rectangle (4*\cw, 6*\ch);
+\draw[wallGold, line width=3.8pt] (2*\cw, -0.02) -- (2*\cw, 6*\ch+0.02);
+\draw[black, densely dashed, line width=1.2pt] (2*\cw, -0.02) -- (2*\cw, 6*\ch+0.02);
+
+\node[align=center, font=\scriptsize] at (0.5*\cw, -0.40) {{\bfseries $\nu_- = 0$}\\{\tiny (Monotone / Rank 0)}};
+\node[align=center, font=\scriptsize] at (1.5*\cw, -0.40) {{\bfseries $\nu_- = 1$}\\{\tiny (One Neg.\ Direction)}};
+\node[align=center, font=\scriptsize] at (2.5*\cw, -0.40) {{\bfseries $\nu_- = 2$}\\{\tiny (Two Neg.\ Directions)}};
+\node[align=center, font=\scriptsize] at (3.5*\cw, -0.40) {{\bfseries $\nu_- \ge 3$}\\{\tiny (General Indefinite)}};
+
+\node[anchor=north, font=\scriptsize, align=center] at (2.0*\cw, -0.92) {%
+  \tikz[baseline=-0.5ex]{\fill[spPrior!18,draw=spPrior!75,line width=0.6pt] (0,0) rectangle (0.34,0.18);}~Strongly Poly (prior)\quad
+  \tikz[baseline=-0.5ex]{\fill[spPrior!34,draw=spNew,line width=0.9pt] (0,0) rectangle (0.34,0.18);}~Strongly Poly / $\mathbb{R}$ (this paper)\quad
+  \tikz[baseline=-0.5ex]{\fill[weakAmber!65,draw=weakAmber!85!black,line width=0.6pt] (0,0) rectangle (0.34,0.18);}~Weakly Poly (rational)\quad
+  \tikz[baseline=-0.5ex]{\fill[openGray!65,draw=black!30,densely dashed] (0,0) rectangle (0.34,0.18);}~Open\\[3pt]
+  \tikz[baseline=-0.5ex]{\fill[partialPink!70,draw=hardPrior!70,line width=0.6pt] (0,0) rectangle (0.34,0.18);}~Announced / Partial\quad
+  \tikz[baseline=-0.5ex]{\fill[hardPrior] (0,0) rectangle (0.34,0.18);}~Hardness (prior)\quad
+  \tikz[baseline=-0.5ex]{\fill[hardNew] (0,0) rectangle (0.34,0.18);}~Sharp $\nu_- = 2$ Barrier (this paper)
+};
+\end{scope}
+\end{tikzpicture}}
+\caption{\textbf{Universal $\nu_- = 1$ versus $\nu_- = 2$ complexity phase wall across six problem classes.}
+\textbf{(a)}~Before this paper, deterministic strongly polynomial solvability over $\mathbb{R}$ ended at monotonicity ($\nu_- = 0$~\cite{OAI26}), leaving $\nu_- = 1$ open across affine variational inequalities, local quadratic minimization, unbounded complementarity, and symmetric games (and only weakly polynomial over rationals for rank-1 bimatrix games~\cite{AGMS11,AGMSvS21}).
+\textbf{(b)}~Theorems~1.1--1.6 establish a sharp vertical phase wall between $\nu_- \le 1$ (deterministic strongly polynomial over $\mathbb{R}$ across all six classes) and $\nu_- = 2$ (matching PPAD-, NP-, and coNP-completeness barriers down to sparsity $2$ and $4$; no hardness is claimed for $P$-matrix LCP at $\nu_- \ge 2$).}
+\label{fig:phase-wall}
+\end{figure}
+
+In the monotone regime $\nu_-(\bar{S}) = 0$, OpenAI \cite[Theorems 1 and 5 and Corollary 6]{OAI26} established a deterministic strongly polynomial algorithm for linear programming, convex quadratic programming, and monotone linear complementarity over arbitrary real inputs, with polynomial intermediate bit-lengths on rational inputs. Beyond monotonicity, the computational landscape has remained sharply fragmented:
+
+\begin{itemize}
+\item For \textbf{bimatrix games} $(A, B)$ with $\operatorname{rank}(A + B) = r$, zero-sum games ($r = 0$) reduce to linear programming; Kannan and Theobald \cite{KT10} gave an FPTAS for constant rank and posed exact polynomial-time solvability for $r = 1$; Adsul, Garg, Mehta, and Sohoni \cite{AGMS11} and Adsul, Garg, Mehta, Sohoni, and von Stengel \cite{AGMSvS21} resolved rational rank-one games in weakly polynomial time via bit-length-dependent binary search over parameterized linear programs, while Mehta \cite[Theorem 30 and Corollary 32]{Meh14} proved PPAD-hardness for bimatrix rank $r \ge 3$ and symmetric rank $6$, and Chen, Orfanou, Paparas, and Yannakakis \cite{COPY} announced PPAD-hardness for $r = 2$. No strongly polynomial algorithm for rank-one games was known even given strongly polynomial linear programming, because parametric search over \cite{OAI26} encounters predicates of degree exponential in the dimension \cite[p. 50]{OAI26}.
+\item For \textbf{nonconvex quadratic programming with one negative eigenvalue} ($\nu_-(\bar{S}) = 1$), finding a global minimizer is NP-hard over polytopes \cite{PV91} and even for homogeneous standard quadratic programs on the simplex with tangent index one \cite[Theorem 1]{CX26}. For general indefinite quadratics, certifying local optimality is coNP-complete \cite{MK87}, finding any local minimizer (or even a point within Euclidean distance $c^n$ of one, for any constant $c \ge 0$) over a compact polytope is NP-hard \cite[Theorem 2.6]{AZ22}, and computing a KKT point over $[0, 1]^n$ is CLS-complete \cite[Theorem 2.1]{FGHS24}. No deterministic strongly polynomial algorithm over arbitrary real inputs was known to compute an exact local minimizer (or even a KKT point) when $\nu_-(\bar{S}) = 1$.
+\item For \textbf{unbounded linear complementarity} $\mathrm{LCP}(G, q)$, the total $P$-matrix search problem (return a solution or a nonpositive principal minor; see \cite[Section 1]{FFGL08}) has remained open in polynomial time in general, and no strongly polynomial algorithm was known for general matrices whose symmetric part has one negative eigenvalue.
+\end{itemize}
+
+We resolve all three regimes in deterministic strongly polynomial time over arbitrary real inputs and establish exact matching hardness barriers at two negative directions (Figure~\ref{fig:phase-wall} and Table~\ref{tab:dichotomy}). Throughout, we work in the sequential real-arithmetic and rational-bit model of \cite[Section 3.4]{OAI26}: an algorithm is \textbf{strongly polynomial} if it performs a number of exact arithmetic operations, comparisons, and discrete bit steps bounded by a polynomial in the dimensions $(d, m)$ independent of the numeric values of the real input coefficients, and on rational inputs of total binary length $L$ every intermediate rational numerator and denominator has bit-length bounded by a polynomial in $L$.
+
+
+\subsection{Main Theorems}\label{subsec:main-theorems}
+
+
+\begin{theorem}[Strongly Polynomial One-Negative-Eigenvalue Affine Variational Inequalities and Recession Alternative]\label{thm:avi}
+Let $P = \{x \in \mathbb{R}^d : Ax \le b\}$ be a nonempty polyhedron, let $R$ be a basis of $V = \operatorname{dir}(\operatorname{aff} P)$, and let $G \in \mathbb{R}^{d \times d}$, $q \in \mathbb{R}^d$ be real. Suppose that $\bar{S} = \tfrac{1}{2} R^T(G + G^T) R$ satisfies $\nu_-(\bar{S}) \le 1$. Then:
+\begin{enumerate}
+\item If $P$ is compact, a solution $x_* \in P$ of $\mathrm{AVI}(P, G, q)$ can be computed in deterministic strongly polynomial time over arbitrary real inputs, with polynomial intermediate bit-lengths on rational inputs.
+\item For an arbitrary (possibly unbounded) nonempty polyhedron $P$, in deterministic strongly polynomial time one can either compute a solution $x_* \in P$ of $\mathrm{AVI}(P, G, q)$ or return a nonzero recession direction $d \in \mathbb{R}^d$ satisfying $Ad \le 0$ and $d^T G d \le 0$. In particular, strict positivity of $d^T G d$ on nonzero recession directions suffices without compactness.
+\item Moreover, the condition $\nu_-(\bar{S}) \le 1$ is itself decidable in deterministic strongly polynomial time.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Arbitrary-Polyhedron Boundedness and Certified Local Minimization for One-Negative-Eigenvalue Quadratic Programming]\label{thm:qp}
+Let $P = \{x \in \mathbb{R}^d : Ax \le b\}$ be any explicitly given polyhedron (compact or unbounded), let $G \in \mathbb{R}^{d \times d}$ be symmetric with $\nu_-(\bar{S}) \le 1$ on $V = \operatorname{dir}(\operatorname{aff} P)$, and let $q \in \mathbb{R}^d$. In deterministic strongly polynomial time over arbitrary real inputs (with polynomial intermediate bit-lengths on rational inputs), one can decide among the three mutually exclusive outcomes:
+\begin{enumerate}
+\item $P$ is empty (with a Farkas certificate);
+\item $f(x) = \tfrac{1}{2} x^T G x + q^T x$ is unbounded below on $P$ (returning an explicit feasible ray $x_0 + \tau d \subseteq P$, $\tau \ge 0$, along which $f(x_0 + \tau d) \to -\infty$); or
+\item $f$ is bounded below on $P$, returning a point $x_* \in P$ and an explicit positive scalar $\rho > 0$ in the field $\mathbb{K}$ generated by the input (hence a rational of polynomial bit-length on rational inputs) such that
+\[
+ \tfrac{1}{2} y^T G y + q^T y \ge \tfrac{1}{2} x_*^T G x_* + q^T x_* \qquad \text{for all } y \in P \text{ with } \|y - x_*\|_\infty \le \rho.
+\]
+\end{enumerate}
+Thus $x_*$ is a certified relative local minimizer of $f$ on $P$, even when the frozen convex subproblem has non-unique minimizers or changes active support at $x_*$. (No claim is made to compute the global infimum in the nonconvex finite case.)
+\end{theorem}
+
+\begin{theorem}[Joint Total $P$-Matrix and Strict Copositivity Complementarity]\label{thm:lcp}
+Let $G \in \mathbb{R}^{n \times n}$ be a real matrix whose symmetric part $\tfrac{1}{2}(G + G^T)$ has at most one negative eigenvalue, and let $q \in \mathbb{R}^n$. In deterministic strongly polynomial time over arbitrary reals (with polynomial intermediate bit-lengths on rational data), one can compute either:
+\begin{enumerate}
+\item an exact solution $z \in \mathbb{R}^n$ of $\mathrm{LCP}(G, q)$, meaning $z \ge 0$, $Gz + q \ge 0$, and $z^T(Gz + q) = 0$; or
+\item a nonzero vector $y \ge 0$ with $y^T G y \le 0$ such that the nonempty principal set $S = \operatorname{supp}(y)$ simultaneously satisfies $\det G_{SS} \le 0$.
+\end{enumerate}
+
+In particular, this solves the total $P$-matrix LCP at negative index at most one, and always outputs a solution whenever $G$ is a $P$-matrix or is strictly copositive.
+\end{theorem}
+
+\begin{theorem}[Game-Theoretic and Scalar-Feedback Applications]\label{thm:apps}
+Deterministic strongly polynomial algorithms over arbitrary reals exist for:
+\begin{enumerate}
+\item Exact Nash equilibria of every two-player bilinear game on nonempty compact polyhedra $X \times Y$ with payoffs $x^T A y + c^T x$ and $x^T B y + d^T y$ whose compressed payoff sum $R_X^T(A + B) R_Y$ has rank at most one (in particular, all rank-one bimatrix games $\operatorname{rank}(A + B) \le 1$, all bimatrix games of rank at most one after subtracting nonstrategic terms $A + B = u v^T + \alpha \mathbf{1}_n^T + \mathbf{1}_m \beta^T$, and any zero-sum bilinear game plus a single separable side payment $(a^T x + \alpha)(b^T y + \beta)$);
+\item Exact symmetric Nash equilibria $(x, x)$ of every symmetric game $(C, C^T)$ such that $\tfrac{1}{2}(C + C^T)$ restricted to the simplex tangent hyperplane $e^\perp = \{\xi \in \mathbb{R}^m : \mathbf{1}_m^T \xi = 0\}$ has at most one positive eigenvalue (returning a certified relative local maximizer of $x \mapsto x^T C x$ over $\Delta_m$, the common payoff at $(x, x)$, when $C = C^T$);
+\item Exact equilibria of every monotone affine variational inequality with arbitrary scalar linear feedback, $(Mx + q + u(w^T x))^T(y - x) \ge 0$ on compact $P$ with $R^T(M + M^T)R \succeq 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sharp Two-Direction PPAD-Completeness]\label{thm:ppad}
+\leavevmode
+\begin{enumerate}
+\item Computing an exact Nash equilibrium of a rational bimatrix game $(A, B)$ is PPAD-complete even when $A + B$ has exactly two nonzero entries, lying in two distinct nonzero rows and two distinct nonzero columns with row $0$ and column $0$ untouched ($\lvert\operatorname{supp}(A + B)\rvert = 2$, $\operatorname{rank}(A + B) = 2$, and tangent index $\nu_-(\bar{S}) = 2$).
+\item Computing an exact symmetric Nash equilibrium of a rational symmetric game $(C, C^T)$ is PPAD-complete even when $C + C^T$ has zero diagonal, $\lvert\operatorname{supp}(C + C^T)\rvert = 4$, and $\nu_+(\tfrac{1}{2}(C + C^T)) = \nu_+(\tfrac{1}{2}(C + C^T)|_{e^\perp}) = 2$. (Under zero diagonal, sparsity four is sharp because one symmetric off-diagonal pair has at most one positive eigenvalue.)
+\item Solving $\mathrm{LCP}(G, -\mathbf{1})$ for entrywise-positive rational matrices $G$ ($G_{ij} \ge 1$, hence strictly copositive) with $\nu_-(\tfrac{1}{2}(G + G^T)) = 2$ is PPAD-complete; moreover, under the promise that $G$ is strictly copositive, rational $\mathrm{LCP}(G, q)$ lies in PPAD. (No hardness assertion is made for $P$-matrices.)
+\item For rational $G$ and $q$, every affine variational inequality on a nonempty compact rational polyhedron belongs to PPAD via an explicit lifting to the unit cube $[0, 1]^N$ preserving both the ambient negative inertia of $\tfrac{1}{2}(G + G^T)$ and its nonzero support in the original block. Consequently, $\mathrm{AVI}([0, 1]^N, G, q)$ is PPAD-complete already at $\nu_-(\tfrac{1}{2}(G + G^T)) = 2$ and $\lvert\operatorname{supp}(G + G^T)\rvert = 4$ (with zero diagonal).
+\end{enumerate}
+\end{theorem}
+
+\emph{Attribution note for Part 1:} PPAD-hardness of rank-two bimatrix games was previously announced by Chen, Orfanou, Paparas, and Yannakakis \cite{COPY} (cited as Chen and Paparas (2019, personal communication) in \cite{AGMSvS21}). Our proof of Theorem 1.5(1) is a self-contained reduction from 2D-Linear-FIXP (\cite[Theorem 14]{Meh14}), credits Kriebel \cite[Lemmas 5 and 6]{Kri26} for a related one-dimensional exact-penalty simplex construction, and tightens the rank-two barrier down to two-entry matrix sparsity $\lvert\operatorname{supp}(A + B)\rvert = 2$.
+
+\begin{theorem}[Sharp Two-Direction Hardness for Local Quadratic Minimization and Unboundedness]\label{thm:nphard}
+\leavevmode
+\begin{enumerate}
+\item For every fixed $0 \le \delta < 1/2$, it is NP-hard under polynomial-time search reductions to output any point (not necessarily feasible) within $\ell_\infty$ distance $\delta$ of any local minimizer of a homogeneous rational quadratic form $x^T C x$ on the standard simplex $\Delta_{n+1}$, or on the unit cube $[0, 1]^n$, where the symmetric matrix has exactly two negative eigenvalues both in the ambient space and upon restriction to the direction space of the affine hull. Because Euclidean accuracy $\delta$ implies $\ell_\infty$ accuracy $\delta$, the same hardness holds for Euclidean distance $\delta$.
+\item For such two-direction homogeneous rational quadratics on the standard simplex promised either to have no isolated local minimizer or to have a unique strict local minimizer, the promise decision problem with YES instances being those having \textbf{no isolated local minimizer} (and NO instances having a unique strict local minimizer) is NP-hard.
+\item Deciding whether a homogeneous rational quadratic is bounded below on the nonnegative orthant is coNP-complete at exactly two negative eigenvalues (from \cite[Corollary 3]{CX26}).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[!t]
+\centering
+\caption{Summary of the exact $\nu_- \le 1$ versus $\nu_- = 2$ complexity dichotomies across six problem classes.}\label{tab:dichotomy}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}p{0.34\textwidth} >{\raggedright\arraybackslash}p{0.35\textwidth} @{}}
+\toprule
+\textbf{Problem Class} & \textbf{$\le 1$ Negative Direction (This Paper)} & \textbf{$= 2$ Negative Directions (Sharp Barrier)} \\
+\midrule
+Compact Polytope / Unit-Cube AVI
+  & Deterministic strongly polynomial over $\mathbb{R}$ (Thm.~\ref{thm:avi})
+  & PPAD-complete on $[0,1]^N$, zero diagonal, $|\operatorname{supp}(G+G^T)| = 4$ (Thm.~\ref{thm:ppad}(4)) \\
+\addlinespace[3pt]
+Bimatrix / Bilinear Nash Equilibrium
+  & Strongly polynomial over $\mathbb{R}$ for $\operatorname{rank}(R_X^T(A+B)R_Y) \le 1$ (Thm.~\ref{thm:apps}(1))
+  & PPAD-complete at $\operatorname{rank}(A+B) = 2$ and $|\operatorname{supp}(A+B)| = 2$ (Thm.~\ref{thm:ppad}(1)) \\
+\addlinespace[3pt]
+Symmetric Nash Equilibrium $(C, C^T)$
+  & Strongly polynomial over $\mathbb{R}$ for $\nu_+(\tfrac{1}{2}(C+C^T)|_{e^\perp}) \le 1$; certified local max if $C=C^T$ (Thm.~\ref{thm:apps}(2))
+  & PPAD-complete at $\nu_+ = 2$, zero diagonal, $|\operatorname{supp}(C+C^T)| = 4$ (Thm.~\ref{thm:ppad}(2)) \\
+\addlinespace[3pt]
+Total $P$-Matrix / Strictly Copositive LCP
+  & Strongly polynomial over $\mathbb{R}$ with joint total certificate (Thm.~\ref{thm:lcp})
+  & Strictly copositive / entrywise-positive ($G_{ij} \ge 1, q=-\mathbf{1}$) PPAD-complete (Thm.~\ref{thm:ppad}(3)) \\
+\addlinespace[3pt]
+Compact Quadratic Local Minimization
+  & Strongly polynomial over $\mathbb{R}$: exact local min + certified radius $\rho > 0$ (Thm.~\ref{thm:qp})
+  & NP-hard to $\delta$-approximate any local min ($\delta < 1/2$) on $\Delta_{n+1}, [0,1]^n$ (Thm.~\ref{thm:nphard}(1)) \\
+\addlinespace[3pt]
+Arbitrary-Polyhedron QP Boundedness
+  & Strongly polynomial over $\mathbb{R}$: explicit ray or finite + certified local min (Thm.~\ref{thm:qp})
+  & Boundedness decision coNP-complete on $\mathbb{R}_{\ge 0}^n$ \cite{CX26} (Thm.~\ref{thm:nphard}(3)) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Technical Overview}\label{subsec:overview}
+
+
+For compact $P$, to solve $\mathrm{AVI}(P, G, q)$ when $\nu_-(\bar{S}) = 1$, rational symmetric $1 \times 1$ and $2 \times 2$ congruence elimination writes $\bar{G} = M - a v v^T$ in reduced affine coordinates with $M + M^T \succeq 0$ and $a > 0$, without square roots or bit-length blowup. Freezing the scalar $t = v^T x$ reduces the problem to finding $x \in X(t)$ with vanishing residual $d(x, t) = v^T x - t = 0$, where $X(t)$ is the nonempty closed convex solution set of the monotone variational inequality for $Mx + q - a v t$ on $P$.
+
+Because $X(t)$ is set-valued and need not admit a continuous single-valued selection, ordinary binary search or point-value bisection can either depend on bit-length $L$ or land on a local maximum of the one-dimensional value function (lower envelope of quadratics) $E(t) = \min_{x \in P}[H(x) - a t v^T x + \tfrac{a}{2} t^2]$ when $G$ is symmetric. Even more critically, directly simulating the strongly polynomial solver of \cite{OAI26} parametrically over $t$ via Megiddo's method~\cite{Meg79} fails because the sign tests of \cite[Section 5.5]{OAI26} compare products of powers of minors with degree exponential in the dimension \cite[p. 50]{OAI26}.
+
+We overcome both obstacles via four coordinated mechanisms:
+\begin{enumerate}
+\item \textbf{Affine-pencil minor factorization (Section 3.1):} In the complementary-pattern stage \cite[Section 7.2]{OAI26}, $t$ enters only the single final row of the original ordered basis $B_0(t)$, whose minors are already affine in $t$. In the minimal-slack linear feasibility stage \cite[Sections 3.1--3.3]{OAI26}, $t$ again enters only a single row of the homogenized slack basis; choosing a pivot basis from the constant block (plus the final column) makes every pivot determinant of this homogenized slack basis a nonzero constant, so every minor of the paired direct-sum basis factors into at most two affine numerators over constant denominators.
+\item \textbf{Symbolic orthogonal log-projection (Section 4.2):} Rather than simulating \cite[Section 5.5]{OAI26} verbatim, we replace \textbf{only} \cite[Section 5.5]{OAI26} and simulate \cite[Theorem 4 (stated in Section 4.2 and proved in Section 5) and Sections 5.1--5.4]{OAI26} directly---licensed by \cite[Figure 2 caption, Section 4.4, and Section 5 preamble]{OAI26}---by supplying consistent logarithm proxies $z(t)$ defined as the symbolic orthogonal projection of the true logarithm vector $\ell(t)$ onto the independent integer equations previously declared zero, using geometrically decaying tolerances $\tau_j = 2^{-p}(64 H_{\mathrm{proj}}^2)^{-j}$. Because later displacements have norm at most $H_{\mathrm{proj}} \tau_j$, the cumulative shift stays below $2^{-p}$ and preserves every earlier strict sign and every declared zero.
+\item \textbf{Nearest-pole reduction and charged displaced power cuts (Sections 3.2--3.4 and 4.1):} After clearing boundary poles by one-sided germs, each approximate log test either falls in the uncharged small-log branch (resolved by ordinary field cuts via doubling and dyadic mantissa bisection, with no radicals) or certifies $T \le |\log|f_i(e)||$ at a field endpoint, charging $T \le \operatorname{poly}(L)$ on rational inputs. In the charged branch, identifying a closest root $h$ of the affine factors reduces the form to $K \log|t - h| + d + \sum m_j \log C_j$, yielding displaced power cuts $\theta = h + \sigma U^{1/D}$ where $D$ and the exponents in $U$ are polynomial in $T$. An independent point call runs at $\theta$ without ever extracting roots, using exact powering and a cancellation-safe field proxy $Z = |B|\,|U - a^D|/(D a^{D-1})$ when $|A|/|B| \approx U^{1/D}$.
+\item \textbf{Outside-sign bracketing with maximal certificate intervals and infinity germs (Sections 5 and 6):} Every cut query returns an affine solution $x(t)$ certified on its maximal closed validity interval, whose finite endpoints come from constant-depth linear algebra on the original pencil and never store prior cut values (preventing height towers). Maintaining strict outside residual signs ($d > 0$ just left of $l$, $d < 0$ just right of $r$) guarantees that both interior termination and bracket collapse produce a solution of $\mathrm{AVI}(P, G, q)$ and, for symmetric $G$, a genuine local minimum of $E(t)$ and hence of $f(x)$ on $P$. Symbolic germs at $t = \pm \infty$ extend the exact same engine to unbounded polyhedra (Theorems 1.1(2), 1.2, and 1.3).
+\end{enumerate}
+
+
+
+\section{Preliminaries, Computation Model, and Inertia-One Decomposition}\label{sec:prelim}
+
+
+Throughout Sections 2--6, let $\mathbb{K} \subseteq \mathbb{R}$ denote the subfield generated by the real input scalars. We use the sequential real-arithmetic and bit model of \cite[Section 3.4]{OAI26}: exact arithmetic operations ($+, -, \times, /$) and order comparisons on field scalars take unit cost, discrete control operations are charged at bit cost, and on rational inputs of total binary encoding length $L$, every intermediate rational numerator and denominator must have bit-length polynomial in $L$ (without the algorithm inspecting $L$). We call an integer or rational \textbf{short} if its explicit binary encoding length is bounded by a polynomial in the input dimensions $(d, m)$. A field scalar has \textbf{controlled height} if, whenever the input is rational of total bit-length $L$, its numerator and denominator (even as an unreduced integer pair) have bit-length bounded by a fixed polynomial in $L$. All logarithms in Sections 3--6 are base two.
+
+
+\subsection{Reduction to Full-Dimensional Affine Coordinates}\label{subsec:affine-red}
+
+
+Given an explicit polyhedron $P = \{x \in \mathbb{R}^d : Ax \le b\}$ with $A \in \mathbb{R}^{m \times d}$ and $b \in \mathbb{R}^m$, first test feasibility of $Ax \le b$ by \cite[Theorem 1]{OAI26} (returning a Farkas certificate if $P$ is empty). For nonempty $P$ (compact or unbounded), test for each constraint $i \in \{1, \dots, m\}$ whether there exists $x^{(i)} \in P$ with strict slack $b_i - a_i^T x^{(i)} > 0$, using the mixed strict and weak linear feasibility routine of \cite[Section 3.3]{OAI26} (homogenizing with $\alpha \ge 1$ and requiring slack at least $1$ on inequality $i$). The constraints failing this test are precisely the implicit equalities $A_{\mathrm{eq}} x = b_{\mathrm{eq}}$ holding identically on $P$. Averaging the witnesses $x^{(i)}$ over all remaining inequalities (or taking any feasible point if all inequalities are implicit equalities) produces a point $x_0 \in P$ satisfying every non-implicit-equality strictly; hence $\operatorname{aff} P = \{x \in \mathbb{R}^d : A_{\mathrm{eq}} x = b_{\mathrm{eq}}\}$ and $V = \operatorname{dir}(\operatorname{aff} P) = \ker A_{\mathrm{eq}}$.
+
+Using exact Gaussian elimination (in the determinant/solve routine of \cite[Section 3.4]{OAI26}), compute a full-column-rank matrix $R \in \mathbb{K}^{d \times k}$ ($k = \dim V$) whose columns span $V$, together with a linear left inverse $J \in \mathbb{K}^{k \times d}$ satisfying $J R = I_k$ (by inverting a $k \times k$ invertible row submatrix of $R$ and padding with zero columns). If $k = 0$, then $P = \{x_0\}$ is a singleton and $x_* = x_0$ solves Theorems 1.1 and 1.2 immediately (with radius $\rho = 1$). For $k \ge 1$, parameterize $x = x_0 + R y$, transforming $P$ into the full-dimensional polyhedron
+\[
+ \bar{P} = \{y \in \mathbb{R}^k : (A R) y \le b - A x_0\}.
+\]
+For the affine variational inequality $\mathrm{AVI}(P, G, q)$, set $\bar{G} = R^T G R$ and $\bar{q} = R^T(G x_0 + q)$. For the quadratic minimization problem $\min_{x \in P} (\tfrac{1}{2} x^T G x + q^T x)$ of Theorem 1.2, $G$ is globally symmetric (if a quadratic objective is presented with a nonsymmetric $G$, first replace $G$ by its global symmetric part $S = \tfrac{1}{2}(G + G^T)$ before translating, which leaves the quadratic function and tested inertia unchanged while ensuring $R^T(S x_0 + q)$ matches the gradient of $y \mapsto f(x_0 + R y)$ at $y=0$); dropping the constant $\tfrac{1}{2} x_0^T S x_0 + q^T x_0$ yields $\bar{f}(y) = \tfrac{1}{2} y^T (R^T S R) y + (R^T(S x_0 + q))^T y$. Because $y \mapsto x_0 + R y$ is an affine bijection from $\bar{P}$ onto $P$, it preserves solutions of $\mathrm{AVI}(P, G, q)$, recession directions ($A(Ry) \le 0 \iff (AR) y \le 0$, with $(Ry)^T G (Ry) = y^T \bar{G} y$), and---for globally symmetric $G$---unboundedness rays and relative local optimality. All entries of $x_0, R, J, AR, b - A x_0, \bar{G}, \bar{q}$ lie in $\mathbb{K}$ and have controlled height. Passing to these reduced coordinates, we assume henceforth in Sections 2.2--6 that $P \subset \mathbb{R}^d$ is full-dimensional ($V = \mathbb{R}^d$, $R = I_d$).
+
+
+\subsection{Exact Rational Inertia-One Characterization and Decomposition}\label{subsec:inertia-decomp}
+
+
+\begin{proposition}[Inertia-One Characterization and Rational Decomposition]\label{prop:inertia}
+Let $\bar{G} = R^T G R \in \mathbb{R}^{k \times k}$ be the compressed operator in reduced coordinates and $\bar{S} = \tfrac{1}{2}(\bar{G} + \bar{G}^T)$. The following conditions are equivalent:
+\begin{enumerate}
+\item $\nu_-(\bar{S}) \le 1$.
+\item There exist a monotone matrix $M \in \mathbb{R}^{k \times k}$ ($M + M^T \succeq 0$) and vectors $u, w \in \mathbb{R}^k$ such that $\bar{G} = M + u w^T$ (an outer-product perturbation of rank at most one).
+\item There exist a monotone matrix $M' \in \mathbb{R}^{k \times k}$ ($M' + (M')^T \succeq 0$), a vector $v \in \mathbb{R}^k$, and a scalar $a \ge 0$ such that $\bar{G} = M' - a v v^T$.
+\end{enumerate}
+
+Moreover, given $\bar{G}$ over $\mathbb{K}$, one can decide condition (1) and, when it holds, compute $M', v, a$ over $\mathbb{K}$ of controlled height in deterministic strongly polynomial time (without square roots). (If desired in ambient coordinates, a reduced vector $\bar{v} \in \mathbb{R}^k$ lifts via $R(R^T R)^{-1} \bar{v} \in V$.)
+\end{proposition}
+
+\begin{proof}
+$(3) \Rightarrow (2)$ holds with $u = -a v$ and $w = v$. For $(2) \Rightarrow (1)$, if $\bar{G} = M + u w^T$ with $M + M^T \succeq 0$, then on the subspace $H = \{y \in \mathbb{R}^k : w^T y = 0\}$ of codimension at most one, $y^T \bar{S} y = y^T M y \ge 0$ for all $y \in H$. By the Courant--Fischer min-max theorem, $\nu_-(\bar{S}) \le 1$.
+
+For $(1) \Rightarrow (3)$ and algorithmic constructibility, perform exact symmetric congruence elimination on $\bar{S}$ by maintaining a cumulative active pivot index set $I \subseteq [k]$ (initially empty) such that $\bar{S}_{II}$ is nonsingular and the current residual on $J = [k] \setminus I$ is the Schur complement $R^{(I)} = \bar{S}_{JJ} - \bar{S}_{JI} \bar{S}_{II}^{-1} \bar{S}_{IJ}$:
+\begin{itemize}
+\item If $R^{(I)} = 0$, terminate.
+\item If $R^{(I)}$ has a nonzero diagonal entry $R^{(I)}_{ii} \ne 0$, perform a $1 \times 1$ pivot at $i$, extracting the quadratic term $R^{(I)}_{ii} \ell_i(y)^2$, where $\ell_i(y) = y_i + \sum_{j \in J \setminus \{i\}} (R^{(I)}_{ij} / R^{(I)}_{ii}) y_j$, and replace $I$ by $I \cup \{i\}$.
+\item If all diagonal entries of $R^{(I)}$ vanish and some off-diagonal entry $b = R^{(I)}_{ij} \ne 0$ ($i \ne j$), perform a $2 \times 2$ pivot on $\{i, j\}$: with $u_1(y) = y_i + \sum_{r \in J \setminus \{i, j\}} (R^{(I)}_{jr} / b) y_r$ and $u_2(y) = y_j + \sum_{r \in J \setminus \{i, j\}} (R^{(I)}_{ir} / b) y_r$, the identity $2 b u_1 u_2 = \tfrac{b}{2}(u_1 + u_2)^2 - \tfrac{b}{2}(u_1 - u_2)^2$ extracts one positive square and one negative square, and we replace $I$ by $I \cup \{i, j\}$.
+\end{itemize}
+
+At every step, recompute $R^{(I)}$ directly from the original matrix $\bar{S}$ by solving $\bar{S}_{II} X = \bar{S}_{IJ}$ via the determinant and linear-solve routines of \cite[Section 3.4]{OAI26}. By Cramer's rule and Schur-complement identities, every entry of $R^{(I)}$ and every coefficient of every extracted linear form is a ratio of minors of the original matrix $\bar{S}$ (or a sum/difference of two such ratios in the $2 \times 2$ case), hence has controlled height. Upon termination, $y^T \bar{S} y = \sum_{r=1}^p c_r \ell_r(y)^2$ for linearly independent linear forms $\ell_r$ over $\mathbb{K}$ and nonzero scalars $c_r \in \mathbb{K}$. By Sylvester's law of inertia, the number of indices with $c_r < 0$ equals $\nu_-(\bar{S})$. This decides $\nu_-(\bar{S}) \le 1$. If $\nu_-(\bar{S}) = 0$, set $a = 0$, $v = 0$, $M' = \bar{G}$. If $\nu_-(\bar{S}) = 1$, isolate the unique negative term $-a (v^T y)^2$ with $a = -c_{r_0} > 0$ and $v \in \mathbb{K}^k$ the coefficient vector of $\ell_{r_0}$, and set $M' = \bar{G} + a v v^T$; then $\tfrac{1}{2}(M' + (M')^T) = \bar{S} + a v v^T = \sum_{r \ne r_0} c_r \ell_r \ell_r^T \succeq 0$.
+\end{proof}
+
+
+\subsection{The Parameterized Monotone Subproblem}\label{subsec:monotone-sub}
+
+
+When $\nu_-(\bar{S}) = 0$, compact $\mathrm{AVI}(P, G, q)$ reduces directly to a single monotone linear complementarity problem solved in strongly polynomial time by \cite[Corollary 6]{OAI26}. When $\nu_-(\bar{S}) = 1$, Proposition 2.1 writes (in reduced coordinates)
+\[
+ G = M - a v v^T, \qquad M + M^T \succeq 0, \qquad a > 0, \qquad v \in \mathbb{K}^d \setminus \{0\}.
+\]
+For each scalar parameter $t \in \mathbb{R}$, let $X(t) \subseteq P$ denote the solution set of the monotone affine variational inequality $\mathrm{AVI}(P, M, q - a v t)$:
+\[
+ X(t) = \bigl\{x \in P : (Mx + q - a v t)^T(y - x) \ge 0 \text{ for all } y \in P\bigr\}.
+\]
+Define the scalar residual $d(x, t) = v^T x - t$. Clearly $x \in X(t)$ with $d(x, t) = 0$ satisfies $(Gx + q)^T(y - x) = (Mx + q - a v(v^T x))^T(y - x) \ge 0$ for all $y \in P$, hence solves $\mathrm{AVI}(P, G, q)$.
+
+\begin{lemma}[Basic Properties of $X(t)$]\label{lem:Xt}
+For every $t \in \mathbb{R}$, the set $X(t)$ is closed and convex, and the graph $\{(t, x) \in \mathbb{R} \times P : x \in X(t)\}$ is closed. If $P$ is nonempty and compact, then $X(t)$ is nonempty and compact for every $t \in \mathbb{R}$.
+\end{lemma}
+
+\begin{proof}
+Closedness of the graph (and of $X(t)$) follows from continuity of $(t, x) \mapsto (Mx + q - a v t)^T(y - x)$ for each fixed $y \in P$. For convexity, let $F(x) = Mx + q - a v t$. By monotonicity, $(F(y) - F(x))^T(y - x) \ge 0$, so $F(x)^T(y - x) \ge 0$ implies $F(y)^T(y - x) \ge 0$. Conversely, if $F(y)^T(y - x) \ge 0$ for all $y \in P$, substituting $y_\theta = (1 - \theta) x + \theta y \in P$ ($\theta \in (0, 1]$), dividing by $\theta$, and letting $\theta \downarrow 0$ yields $F(x)^T(y - x) \ge 0$. Thus $X(t) = \bigcap_{y \in P} \{x \in P : F(y)^T(y - x) \ge 0\}$ is convex. When $P$ is nonempty and compact, Brouwer's fixed-point theorem applied to $x \mapsto \Pi_P(x - (Mx + q - a v t))$ yields nonemptiness of $X(t)$.
+\end{proof}
+
+
+
+\section{Parametric Monotone Oracle, Power Charging, and Displaced Power Cuts}\label{sec:oracle}
+
+
+We first show that solving a constant-matrix monotone linear complementarity problem with affine forcing $\mathrm{LCP}(N, q_0 + t q_1)$ (feasible at every real $t$) can be formulated as a deterministic procedure querying only signs of affine forms in $t$ and signs of short integer affine forms in proxies for their logarithms. We then construct independent point evaluations at displaced power cuts $h + \sigma U^{1/D}$ and exact one-sided germs at field points $c \pm \epsilon$ and at $\pm \infty$.
+
+
+\subsection{A Computation Using Only Affine Signs and Logarithmic Comparisons}\label{subsec:affine-pencil}
+
+
+\begin{lemma}[Affine-Pencil Oracle Reduction]\label{lem:oracle}
+Fix a constant monotone matrix $N \in \mathbb{K}^{N_0 \times N_0}$ ($N + N^T \succeq 0$) and an affine forcing vector $q(t) = q_0 + t q_1$ ($q_0, q_1 \in \mathbb{K}^{N_0}$) such that $\mathrm{LCP}(N, q(t))$ is feasible at every real $t$ (in particular, the split-variable KKT formulation of $\mathrm{AVI}(P, M, q - a v t)$ whenever $X(t) \ne \emptyset$ for all $t \in \mathbb{R}$). There is a deterministic procedure taking polynomially many steps in $N_0$ with short control data that outputs an affine solution $z(t)$ certified on a closed interval by affine equalities and inequalities, using only the following two query types on the unknown parameter $t$:
+\begin{enumerate}
+\item The sign of an affine form $f(t)$.
+\item The sign of a short integer affine combination of proxies for $\log|f(t)|$, queried only for forms already certified nonzero at $t$. Any consistently chosen proxies within additive error $2^{-p}$ of the true logarithms suffice, where $p = \operatorname{poly}(N_0)$ is fixed in advance.
+\end{enumerate}
+
+Every affine form $f(t)$ queried, as well as the output affine solution and certificate inequalities, has coefficients in $\mathbb{K}$ obtained by a bounded number of layers of linear algebra on the original pencil (and hence has controlled height), without performing arithmetic on results of logarithmic comparisons or on any previously queried parameter values.
+\end{lemma}
+
+\begin{proof}
+For $\mathrm{AVI}(P, M, q - a v t)$, splitting $x = x^+ - x^-$ ($x^+, x^- \ge 0$) and introducing dual multipliers $\mu \ge 0$ for $Ax \le b$ yields the standard split-variable monotone LCP of \cite[Corollary 6]{OAI26}, with constant monotone matrix $N$ and affine forcing $q(t) = q_0 + t q_1$.
+
+First test $q(t) = q_0 + t q_1$ componentwise via affine sign queries. If $q(t) = 0$, return the constant solution $z = w = 0$ certified by the affine equations $q_0 + t q_1 = 0$ (which hold either everywhere or at a single field point). Otherwise $q(t) \ne 0$, and the $(N_0 + 1) \times 2N_0$ row basis matrix of \cite[Section 7.2]{OAI26},
+\[
+ B_0(t) = \begin{pmatrix} I_{N_0} & N^T \\ 0 & (q_0 + t q_1)^T \end{pmatrix},
+\]
+has full row rank $N_0 + 1$ because the first $N_0$ rows carry the leading identity block $I_{N_0}$. Since $t$ appears only in the single last row, every minor of $B_0(t)$ is an affine function of $t$. Run the pricing and calibration procedure of \cite[Theorems 2, 3, and Section 7.2]{OAI26} on $B_0(t)$ (replacing the internal logarithmic sign implementation of \cite[Section 5.5]{OAI26} by our proxy queries as detailed below). By the proof of \cite[Theorem 5]{OAI26}, the returned price signs identify one forced zero variable in each complementary pair $(z_i, w_i)$ such that the restricted linear feasibility system retains at least one solution.
+
+Imposing the forced complementary zeros transforms the complementarity problem into a linear feasibility system
+\[
+ C z \le b_0 + t b_1
+\]
+with constant constraint matrix $C$ and affine right-hand side $b_0 + t b_1$ (writing every equality as two opposite inequalities). To extract an affine solution from this feasible system without introducing parameter-dependent intermediate substitutions, greedily determine a feasible point with inclusion-minimal slack support: iterate over each row of $C z \le b_0 + t b_1$, \textbf{cumulatively retaining every previously accepted reverse inequality}, and test whether appending the reverse inequality for the current row directly to this cumulative system preserves feasibility. Each feasibility test is the side decision at the homogenizing coordinate of \cite[Sections 3.1--3.3]{OAI26}. For a cumulative system of $m'$ rows $C' z \le b'_0 + t b'_1$, the homogenized slack space $W(t) = \{(s, \tau_{\mathrm{hom}}) : s = \tau_{\mathrm{hom}}(b'_0 + t b'_1) - C' z\}$ is the row space of
+\[
+ \begin{pmatrix} -(C')^T & 0 \\ (b'_0 + t b'_1)^T & 1 \end{pmatrix}.
+\]
+Recompute the rank $r$ of the constant block $-(C')^T$ by constant-matrix elimination, retain $r$ linearly independent rows of it together with the final row, and pivot on $r$ linearly independent columns of those rows in the constant block together with the final column $(0, \dots, 0, 1)^T$. The $(r + 1) \times (r + 1)$ pivot determinant is a nonzero \textbf{constant} in $\mathbb{K}$ independent of $t$ (equal to $1$ when $r = 0$). In the resulting reduced row echelon basis $[I \mid B(t)]$, expanding along any selected identity columns shows that every square minor of $[I \mid B(t)]$ is $0$, $\pm 1$, or up to sign a square minor of $B(t)$, and every square minor of $B(t)$ is either zero or, up to sign, a maximal $(r + 1) \times (r + 1)$ minor of the full-row-rank matrix divided by this constant pivot determinant (obtained by deleting the identity columns corresponding to excluded rows, adjoining the complementary identity columns, and applying the basis-change determinant formula). By transposition and expansion along identity columns, the same holds for every square minor of the orthogonal complement basis $[-B(t)^T \mid I]$. A square minor of the paired direct-sum basis $\operatorname{diag}([I \mid B(t)], [-B(t)^T \mid I])$ of \cite[Section 3.2]{OAI26} vanishes whenever the row and column counts mismatch across the two blocks, and otherwise factors as the product of one such ratio from each block. Every numerator is affine in $t$ (since $t$ enters only the final row) and every denominator is a nonzero constant in $\mathbb{K}$; the same factorization applies to all intermediate cofactor lists regardless of row order.
+
+Once the greedy pass finishes, the final set of forced zero slacks uniquely determines the entire slack vector $s(t)$: if two distinct feasible slack vectors $s^{(1)}, s^{(2)}$ shared the same zero support, moving along the line through them until a further positive component reached zero would yield a feasible point of strictly smaller support, a contradiction. Let $C_Z z = b_{Z, 0} + t b_{Z, 1}$ denote the active equality system on the forced-zero rows. Solving a maximal linearly independent subset of these active equations with a fixed subset of free coordinates set to zero (chosen by constant-matrix elimination on $C_Z$) yields an affine vector $z(t)$ over $\mathbb{K}$ of controlled height; indeed, any direction preserving $C_Z$ must preserve all slacks (by moving a small distance in either direction from a feasible point of minimal support). Whenever the rows of $C_Z$ are linearly dependent, the remaining affine consistency equations $C_Z z(t) = b_{Z, 0} + t b_{Z, 1}$ are included explicitly in the certificate as affine equalities in $t$ (which may restrict the maximal validity interval to a singleton). Because the forced complementary zeros eliminate all bilinear complementarity conditions, the certificate that $z(t)$ solves $\mathrm{LCP}(N, q(t))$ consists solely of affine equalities and inequalities in $t$ derived directly from the original pencil. Its maximal closed validity interval is therefore a closed interval, ray, singleton, or all of $\mathbb{R}$, whose finite endpoints are affine roots in $\mathbb{K}$ of controlled height.
+
+Finally, as explicitly licensed by \cite[Figure 2 caption, Section 4.4 (``Signs and zeros use minors of the original matrix''), and Section 5 preamble]{OAI26}, every step of \cite{OAI26} outside \cite[Section 5.5]{OAI26} operates solely on short rationals together with exact minor signs and signs of short integer affine combinations of any fixed proxy vector within additive error $\eta = 2^{-\operatorname{poly}(N_0)}$ of the nonzero minor logarithms. We replace \textbf{only} \cite[Section 5.5]{OAI26} by our proxy queries, keeping \cite[Theorem 4 (stated in Section 4.2 and proved in Section 5) and Sections 5.1--5.4]{OAI26} intact; in particular, the dissociation and restart bound of \cite[Lemma 5.1]{OAI26} applies pointwise at every fixed $t$ where a single fixed admissible proxy vector realizes the transcript. Because each nonzero minor in both stages factors into at most two affine numerators over constant denominators (at most four factor logarithms with repetitions), choosing $p = \operatorname{poly}(N_0)$ so that $4 \cdot 2^{-p} \le \eta$ uniformly across all calls ensures that any consistent proxies within $2^{-p}$ of the true factor logarithms produce admissible minor proxies for \cite[Theorem 4]{OAI26}. Fix the canonical representation and pivot order for each minor index within each call; affine coefficients are computed by evaluating each minor determinant at $t = 0$ and $t = 1$ using the controlled-height determinant routine of \cite[Section 3.4]{OAI26}. Uniform polynomial bounds from \cite{OAI26} on step counts, query bit-lengths, and requested indices complete the proof.
+\end{proof}
+
+
+\subsection{A Rule for Powers and Small Logarithms}\label{subsec:doubling}
+
+
+\begin{lemma}[Doubling Charge and Bounded-Mantissa Logarithms]\label{lem:doubling}
+Let $a \in \mathbb{K}$ be a positive scalar of controlled height, and let $T \ge 2$ be a short power of two (i.e., $\log_2 T = \operatorname{poly}(N_0)$). By comparing $\max(a, 1/a)$ against $2^j$ for doubling exponents $j = 1, 2, 4, \dots, T$ via repeated squaring:
+\begin{enumerate}
+\item Every comparison performed has controlled height (since at step $j > 1$, the previous step certified $|\log a| \ge j/2$, so $j \le 2|\log a| = \operatorname{poly}(L)$ on rational inputs).
+\item If the final test fails ($\max(a, 1/a) \ge 2^T$), then $T \le |\log a|$, certifying on rational inputs that $T$ itself is bounded in value by a polynomial in $L$. Thereafter, arbitrary integer powers with exponents of magnitude $\operatorname{poly}(T)$ computed by binary squaring take $\operatorname{poly}(N_0)$ field operations and maintain controlled height.
+\item If the test stops at $j \le T$ ($\max(a, 1/a) < 2^j$), put $a' = \max(a, 1/a) \in [1, 2^j)$ (returning zero immediately for $\log a$ when $a=1$, and recording sign $+1$ if $a>1$ and $-1$ if $a<1$). Integer binary search on $[0, j)$ determines $k = \lfloor \log a' \rfloor$ in $O(\log T)$ comparisons, and dyadic bisection on the normalized mantissa $z = a' \cdot 2^{-k} \in [1, 2)$ to $b + 4$ binary places followed by $b + 10$ terms of the Taylor series $-\ln(1 - u) = \sum_{r=1}^\infty u^r / r$ at $u = 1 - 1/z \in [0, 1/2]$ (divided by the same series at $u = 1/2$ for $\ln 2$) computes a rational approximation to $\log a'$, and hence (restoring the sign) to $\log a$, within additive error $2^{-b}$ in polynomial bit time for any polynomial $b = \operatorname{poly}(N_0)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Claims (1) and (2) follow immediately from the additive height bound for products and powers of integer pairs. For (3), the derivative of $\log_2 z$ on $[1, 2]$ has magnitude at most $1/\ln 2 < 2$, so rounding $z$ to $b + 4$ binary places alters $\log_2 z$ by at most $2^{-b-3}$; for $u \in [0, 1/2]$, the tail $\sum_{r > b+10} u^r / r$ is bounded by $2^{-b-10}$, while $\ln 2 > 1/2$, keeping the total error strictly below $2^{-b}$.
+\end{proof}
+
+
+\subsection{Independent Point Evaluation at a Displaced Power Cut}\label{subsec:point-call}
+
+
+\begin{lemma}[Radical-Free Point Call]\label{lem:point-call}
+Suppose $\theta = h + \sigma U^{1/D}$, where $h, U \in \mathbb{K}$ have controlled height, $U > 0$, $\sigma \in \{-1, +1\}$, and $D \ge 1$ is a short integer that on rational inputs is bounded in \textbf{value} by a polynomial in $L$. Then the procedure of Lemma 3.1 can be executed at $t = \theta$ in deterministic strongly polynomial time (with polynomial intermediate bit-lengths on rational inputs) without ever evaluating a root. It outputs the field coefficients of an affine solution piece valid on a closed interval containing $\theta$, together with the field endpoints of its maximal validity interval.
+\end{lemma}
+
+\begin{proof}
+Write $\rho = U^{1/D} > 0$. Every affine form evaluated at $\theta$ has the form $f(\theta) = A + B \rho$ with $A, B \in \mathbb{K}$ of controlled height. Its exact sign is decided from the signs of $A, B$ and, when they oppose, by comparing $|A|^D$ against $|B|^D U$ using binary powering; because $D \le \operatorname{poly}(L)$ on rational inputs, both powers have controlled height.
+
+Whenever $A + B \rho \ne 0$, we construct a positive proxy scalar
+\[
+ Z = C \rho^e \qquad (C \in \mathbb{K}_{> 0},\; e \in \{0, 1\})
+\]
+satisfying $|\log Z - \log|A + B \rho|| \le 2^{-p-3}$ as follows:
+\begin{itemize}
+\item If $A = 0$ or $B = 0$, take $Z = |B| \rho$ or $Z = |A|$, respectively.
+\item Otherwise, let $X = \max(|A|, |B| \rho)$ and $s = \min(|A|, |B| \rho) / X \in (0, 1]$ (decided by comparing $|A|^D$ and $|B|^D U$). Comparisons of $s$ against any positive short rational $\mu = p_\mu / q_\mu > 0$ (not only dyadics) reduce to exact power comparisons ($q_\mu^D |A|^D$ vs $p_\mu^D |B|^D U$ or vice versa).
+\begin{itemize}
+\item If $A$ and $B$ have the same sign, bisect $s$ to absolute error $2^{-p-10}$ by dyadic comparisons, obtaining a positive dyadic $r_0$ with $|(1 + s) - (1 + r_0)| \le 2^{-p-10}$, and set $Z = (1 + r_0) X$.
+\item If $A$ and $B$ have opposite signs, set $\delta = 2^{-p-12} / D$ (a positive short rational). Test whether $1 - s \ge \delta$ (equivalently $s \le 1 - \delta$) by one exact power comparison. If $1 - s \ge \delta$, bisect $s$ to obtain the lower endpoint $r_0 \in [0, 1 - \delta]$ of a dyadic interval of width at most $\delta \cdot 2^{-p-10}$ containing $s$; then $1 - r_0 \ge 1 - s \ge \delta$ approximates $1 - s$ within relative error $2^{-p-10}$, and we set $Z = (1 - r_0) X$.
+\item If $0 < 1 - s < \delta$, set $a = |A| / |B| \in \mathbb{K}_{> 0}$ and define the pure field scalar (with $e = 0$)
+\[
+     Z = |B| \, \frac{|U - a^D|}{D a^{D-1}}.
+\]
+Since $1 - \delta < \rho / a < (1 - \delta)^{-1}$ and $U - a^D = \rho^D - a^D = (\rho - a) \sum_{i=0}^{D-1} \rho^i a^{D-1-i}$, the ratio $Z / (|B|\,|\rho - a|) = \tfrac{1}{D} \sum_{i=0}^{D-1} (\rho / a)^i$ lies in the closed interval $[(1 - \delta)^{D-1}, (1 - \delta)^{-(D-1)}]$ (which equals $\{1\}$ when $D = 1$). Hence
+\[
+     \bigl|\log Z - \log|A + B \rho|\bigr| \le -D \log_2(1 - \delta) \le 3 D \delta = 3 \cdot 2^{-p-12} < 2^{-p-3}.
+\]
+Because $A + B \rho \ne 0$ was already certified by the exact sign test, $U \ne a^D$ and $Z > 0$. With $H_0$ bounding the log-heights of $A, B, U$, the field expression for $Z$ has log-height $O(D(H_0 + 1) + \log(D + 1)) = \operatorname{poly}(L)$ on rational inputs.
+\end{itemize}
+\end{itemize}
+
+Fix a short power of two $T_{\mathrm{in}}$ exceeding $2^{p+10}$ and the uniform $\ell_1$-norm bound of all integer log queries of Lemma 3.1. For each queried factor, apply the doubling rule of Lemma 3.2 to $Z$ with threshold $T_{\mathrm{in}}$ by comparing $Z^D = C^D U^e$ against $2^{\pm j D}$ for $j = 1, 2, 4, \dots, T_{\mathrm{in}}$. Each test has controlled height because $|\log Z| \le |\log C| + |\log U|$ and $D \le \operatorname{poly}(L)$. If $|\log Z| < T_{\mathrm{in}}$, compute a fixed dyadic approximation $\hat{\ell}_Z$ with denominator $2^{p+6}$ within $2^{-p-2}$ of $\log Z$ via integer binary search and dyadic mantissa bisection (clearing $\rho$ by raising to the $D$-th power) and take $\hat{\ell}_Z$ as its proxy; otherwise take the exact $\log Z$ as its proxy. Every proxy lies within $2^{-p-2} + 2^{-p-3} < 2^{-p}$ of $\log|A + B \rho|$.
+
+To evaluate the sign of a short integer affine form $k_0 + \sum_i k_i \tilde{\ell}_i$ on these fixed proxies: if all participating proxies are rounded dyadics, evaluate the sign in short exact rational arithmetic. Otherwise, at least one unrounded proxy certifies $T_{\mathrm{in}} \le |\log Z_i| = \operatorname{poly}(L)$; multiply the form by $2^{p+6} D$ to clear all dyadic denominators and radical exponents, and exponentiate to reduce the test to a single exact comparison of products of integer powers of $C_i, U, 2$ in $\mathbb{K}$. Because each rounded proxy has magnitude at most $T_{\mathrm{in}} + 1$ and $\sum |k_i| < T_{\mathrm{in}}$, all resulting integer exponents have magnitude polynomial in $T_{\mathrm{in}}$ and $D$, hence polynomial in $L$, and binary powering takes $\operatorname{poly}(N_0)$ operations. The returned affine piece and its maximal validity interval are computed directly from the original pencil by Lemma 3.1, independent of $\theta$.
+\end{proof}
+
+
+\subsection{Symbolic One-Sided Germs at Finite Points and at Infinity}\label{subsec:germs}
+
+
+\begin{lemma}[Symbolic Finite and Infinity Germs]\label{lem:germs}
+\leavevmode
+\begin{enumerate}
+\item \textup{(Finite germs.)} At any field point $c \in \mathbb{K}$ of controlled height and either sign $\sigma \in \{+1, -1\}$, one can execute Lemma 3.1 symbolically for $t = c + \sigma \epsilon$ ($\epsilon \downarrow 0$) in deterministic strongly polynomial time (with controlled heights on rational inputs), returning an affine solution piece valid on a closed interval containing $[c, c + \delta]$ (for $\sigma = +1$) or $[c - \delta, c]$ (for $\sigma = -1$) for some $\delta > 0$, together with the field endpoints of its maximal validity interval.
+\item \textup{(Infinity germs.)} For either sign $\sigma \in \{+1, -1\}$, one can execute Lemma 3.1 symbolically for $t = \sigma \tau$ ($\tau \to +\infty$) in deterministic strongly polynomial time (with controlled heights on rational inputs), returning an affine solution ray valid on $[\tau_\sigma, +\infty)$ (for $\sigma = +1$) or $(-\infty, -\tau_\sigma]$ (for $\sigma = -1$) for an explicitly computed controlled-height threshold $\tau_\sigma \ge 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (1), at $t = c + \sigma \epsilon$ ($\epsilon \downarrow 0$), every nonzero affine form $f(t) = \alpha_0 + \alpha_1(t - c)$ has a unique leading term $a \epsilon^m$ with $a \in \mathbb{K} \setminus \{0\}$ and $m \in \{0, 1\}$, sign $\operatorname{sgn}(a)$, and logarithm $\log|f(c + \sigma \epsilon)| = m \log \epsilon + \log|a| + o(1)$. Assign each nonzero form the formal proxy $m \log \epsilon + \tilde{\ell}_a$, where $\tilde{\ell}_a$ is the constant-factor proxy of Lemma 3.3 (with $D = 1, U = 1$) having additive error strictly below $2^{-p-1}$, leaving a margin of $2^{-p-1}$ to absorb $o(1)$ for sufficiently small $\epsilon > 0$. Compare any short integer affine combination of formal proxies lexicographically: first by the negated sign of the total coefficient of $\log \epsilon$ (since $\log \epsilon \to -\infty$), and when that coefficient vanishes, by the constant-proxy test of Lemma 3.3. For every finite transcript prefix of length $s$, the finitely many queries admit a common $\epsilon_s > 0$ such that for every fixed $\epsilon \in (0, \epsilon_s)$, the evaluated formal proxies define a single fixed real proxy vector within $2^{-p}$ of $\ell(c + \sigma \epsilon)$ (hence within $\eta$ on all minors) reproducing all exact signs and log answers of the prefix. Therefore every finite prefix is realized by a genuine pointwise run of Lemma 3.1 (and equivalently follows from the ordered-field transfer property of \cite[Section 3.4, Ordered fields]{OAI26}), so the uniform step bound of Lemma 3.1 forces termination in polynomially many steps; closure extends validity to $c$.
+
+For (2), at $t = \sigma \tau$ ($\tau \to +\infty$), every nonzero affine form $f(\sigma \tau) = \alpha_0 + \alpha_1 \sigma \tau$ has leading term $c \tau^m$ ($c \in \mathbb{K} \setminus \{0\}$, $m \in \{0, 1\}$), sign $\operatorname{sgn}(c)$, and logarithm $m \log \tau + \log|c| + o(1)$. Using the identical procedure, except ordering formal $\log \tau$ coefficients \textbf{without} sign reversal (since $\log \tau \to +\infty$), every finite prefix is realized by one fixed admissible real proxy vector for all sufficiently large $\tau \ge \tau^{(s)}$, yielding a finite symbolic transcript that returns an affine solution valid on a closed ray $[\tau_\sigma, +\infty)$ or $(-\infty, -\tau_\sigma]$ contained in its maximal validity interval (which may be a ray or all of $\mathbb{R}$), with $\tau_\sigma \ge 0$ computed from its affine certificate inequalities. Neither a numerical infinitesimal nor a root-separation bound is ever formed.
+\end{proof}
+
+
+
+\section{Adaptive Log-Vector Projection and Interval Simulation}\label{sec:projection}
+
+
+We now simulate the oracle procedure of Lemma 3.1 on an unknown parameter $t$ inside a shrinking open bracket $(l, r)$ whose endpoints $l < r$ are field elements of controlled height, by issuing adaptive cut requests to an outside-sign bracket oracle (Section 5). Each cut request either resolves the cut on one side (replacing $(l, r)$ by a strictly contained open subinterval with field endpoints of controlled height derived from the original pencil) or terminates the entire search with an exact solution.
+
+
+\subsection{Deciding an Approximate Logarithmic Form on a Shrinking Interval}\label{subsec:approx-log}
+
+
+\begin{lemma}[Interval Approximate Log Test]\label{lem:approx-log}
+Suppose $(l, r)$ is an open bracket with controlled-height field endpoints $l < r$, and we are given a short rational affine form in the true logarithm vector $\ell(t)$ of affine factors $f_1(t), \dots, f_m(t)$ already certified nonzero on $(l, r)$, together with a tolerance $\tau = 2^{-b}$ where $b = \operatorname{poly}(N_0)$. Using polynomially many adaptive field cuts, one-sided finite germs (Lemma 3.4(1)), and displaced power cuts (Lemma 3.3) processed by the outside-sign bracket rule of Section 5, one can in deterministic strongly polynomial time either terminate with a solution of the equilibrium problem or shrink $(l, r)$ to a surviving open subinterval on which either:
+\begin{itemize}
+\item the form has a certified constant strict sign and magnitude at least $\tau / 4$ everywhere on the subinterval, or
+\item the form has magnitude at most $\tau$ everywhere on the subinterval.
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+Clear all short rational denominators in the form by a common positive short integer, scaling $\tau$ by the same factor to $\gamma$, and write the resulting expression as
+\[
+ F(t) = k_0 + \sum_{i=1}^m k_i \log|f_i(t)|, \qquad k_i \in \mathbb{Z}.
+\]
+Choose a polynomial integer $p' = \operatorname{poly}(N_0)$ such that $\varepsilon = 2^{-p'}$ satisfies $\varepsilon(1 + \sum_{i=1}^m |k_i|) \le \gamma / 16$ and $\varepsilon \le 1/16$. Fix a short power of two $T$ exceeding $2^{p'+10}$, the $\ell_1$-norm $|k_0| + \sum_{i=1}^m |k_i|$, and the absolute numerator and denominator of $\gamma$. Do not form $2^T$ unless certified below.
+
+\textbf{Step 1 (Clearing boundary poles).} If any factor $f_i$ vanishes at $l$, invoke the right germ (Lemma 3.4(1)) at $l$, intersect its full certified interval with $[l, r]$ to obtain an inward interval $[l, e]$ ($l < e \le r$), and apply Section 5.1 Step 3 directly to $[l, e]$ (bypassing Step 1's endpoint-cut skip): any nonterminal move either collapses the bracket (finishing immediately) or strictly increases $l$. Symmetrically, if any $f_i$ vanishes at $r$, invoke the left germ at $r$ and apply Section 5.1 Step 3 directly to the resulting inward interval $[c, r]$. Because no $f_i$ vanishes on $(l, r)$, at most two germ calls eliminate all boundary zeros. Thereafter, every $|f_i(t)|$ is strictly positive on $[l, r]$ and, by affineness, lies inclusively between $\min(|f_i(l)|, |f_i(r)|)$ and $\max(|f_i(l)|, |f_i(r)|)$ for all $t \in [l, r]$ (with equality for constant factors).
+
+\textbf{Step 2 (Uncharged small-log branch).} Apply the doubling rule of Lemma 3.2 with threshold $T$ to all $2m$ positive endpoint values $|f_i(l)|, |f_i(r)|$. Suppose every endpoint value satisfies $|\log|f_i(e)|| < T$, with stopping exponent $j_i \le T$ for each factor $i$ (taking the larger of the left and right stopping exponents). Then $|\log|f_i(t)|| < j_i$ for all $t \in (l, r)$ and $j_i = \operatorname{poly}(L)$ on rational inputs. For each $i = 1, \dots, m$:
+\begin{itemize}
+\item Compare $|f_i(t)|$ against $1$ by one affine cut (handling zero-slope constant forms directly without a cut), fixing $g_i(t) = \max(|f_i(t)|, 1/|f_i(t)|) \ge 1$ and the sign of $\log|f_i(t)|$ on the surviving subinterval. Note that on the branch $|f_i(t)| < 1$, comparing $g_i(t) = 1/|f_i(t)|$ against any positive dyadic threshold $\mu$ is simply the affine comparison $1 \lessgtr \mu |f_i(t)|$ after clearing the positive denominator $|f_i(t)|$.
+\item Determine $\kappa_i = \lfloor \log g_i(t) \rfloor \in [0, j_i)$ via integer binary search using affine cuts against powers of two $2^k$, and bisect the normalized mantissa $g_i(t) \cdot 2^{-\kappa_i} \in [1, 2)$ to $p' + 4$ binary places using affine cuts against dyadic multiples of $2^k$. All threshold scalars have controlled height since $j_i \le \operatorname{poly}(L)$.
+\item By Lemma 3.2(3) (restoring the recorded sign of $\log|f_i(t)|$), compute a fixed rational approximation $\hat{\ell}_i$ within $\varepsilon$ of $\log|f_i(t)|$ valid everywhere on the surviving open subinterval.
+\end{itemize}
+
+Then $\hat{F} = k_0 + \sum_{i=1}^m k_i \hat{\ell}_i$ approximates $F(t)$ within $\varepsilon \sum |k_i| \le \gamma / 16$ throughout the surviving subinterval. If $|\hat{F}| > \gamma / 2$, certify the strict sign of $F(t)$ (since $|F(t)| > \gamma/2 - \gamma/16 > \gamma/4$); otherwise certify $|F(t)| \le \gamma/2 + \gamma/16 < \gamma$.
+
+\textbf{Step 3 (Charged large-log branch via nearest-pole reduction).} In the remaining case, at least one endpoint magnitude satisfies $|\log|f_i(e)|| \ge T$, certifying on rational inputs that $T \le \operatorname{poly}(L)$ uniformly. If every $f_i$ is constant, compare $F$ to $\pm \gamma/2$ directly by clearing the denominator of $\gamma/2$ and exponentiating in $\mathbb{K}$. Otherwise, let $h_i \in \mathbb{K}$ be the unique root of each nonconstant factor $f_i(t) = \beta_i(t - h_i)$ ($\beta_i \ne 0$). Because every $h_i$ already lies outside $[l, r]$, issuing affine cuts at the pairwise midpoints $(h_i + h_{i'})/2$ shrinks $(l, r)$ so that a single root $h$ is closest to $t$ among all $h_i$ throughout the surviving open subinterval (breaking ties consistently by index), and the sign $\sigma = \operatorname{sgn}(t - h) \in \{-1, +1\}$ is fixed.
+
+Put $\rho_h(t) = |t - h| > 0$ and $d_i = |h - h_i| \ge 0$. By the triangle inequality and nearest-root choice, $\rho_h(t) \le |t - h_i|$ and $d_i \le \rho_h(t) + |t - h_i| \le 2|t - h_i|$, while $|t - h_i| \le \rho_h(t) + d_i$, so
+\[
+ \tfrac{1}{2} \max(\rho_h(t), d_i) \le |t - h_i| \le 2 \max(\rho_h(t), d_i).
+\]
+For each nonconstant factor $i$, note that if $d_i = 0$ then $\max(\rho_h(t), d_i) = \rho_h(t)$ immediately (ratio $1$, log $0$); otherwise decide $\max(\rho_h(t), d_i)$ by one affine cut ($\rho_h(t) \lessgtr d_i$), and bisect the ratio $|t - h_i| / \max(\rho_h(t), d_i) \in [1/2, 2]$ against dyadics $\mu \in [1/2, 2]$ to interval width at most $2^{-p'-5}$ by affine cuts (if a comparison yields a constant affine expression, such as when $\mu = 1$ and slopes cancel, decide its sign directly without a cut). Since $|\tfrac{d}{dq} \log_2 q| = 1/(q \ln 2) < 3$ on $[1/2, 2]$, the bisection error in $\log_2$ is below $3 \cdot 2^{-p'-5} < 2^{-p'-3}$. Applying Lemma 3.2(3) (doubling ratios in $[1/2, 1)$ and subtracting $1$ from the log) to precision $2^{-p'-2}$ and rounding to denominator $2^{p'+6}$ yields a fixed dyadic approximation within $2^{-p'-3} + 2^{-p'-2} + 2^{-p'-6} < 2^{-p'} = \varepsilon$ of $\log(|t - h_i| / \max(\rho_h(t), d_i))$ on the surviving subinterval.
+
+Collecting terms produces an approximation $J(t)$ satisfying $|J(t) - F(t)| \le \gamma / 16$ everywhere on the surviving subinterval, of the form
+\[
+ J(t) = K \log \rho_h(t) + d_0 + \sum_j m_j \log C_j,
+\]
+where $K, m_j \in \mathbb{Z}$ satisfy $|K| + \sum_j |m_j| \le 2 \sum_{i=1}^m |k_i| < 2 T$ (each nonconstant term $k_i$ contributes both to a slope $|\beta_i|$ and to either $\rho_h(t)$ or $d_i$), each $C_j > 0$ is a field constant (from constant factors, slopes $|\beta_i|$, and nonzero selected $d_i$), and $d_0$ is a dyadic rational with denominator $2^{p'+6} < T$ and numerator magnitude at most $3 T^2$. For each sign $s \in \{+\gamma/2, -\gamma/2\}$, multiply $J(t) - s$ by the positive common denominator $Q \le 2 T^2$ (twice the denominator of $\gamma$ times $2^{p'+6}$). The resulting integer coefficients have magnitude $O(T^3)$, and exponentiation yields $Q(J(t) - s) = \log(\rho_h(t)^{K'} \cdot W_s^{-1})$ for an integer $K' = Q K$ and a positive product $W_s$ of integer powers of $2$ and $C_j$ whose exponents are $O(T^3)$. If $K' = 0$, decide $J(t) \lessgtr s$ by comparing the field product $W_s^{-1}$ directly against $1$. Otherwise, set $D = |K'| = O(T^3) \le \operatorname{poly}(L)$ and $U_s = W_s^{\operatorname{sgn}(K')} > 0$ (inverting $W_s$ when $K' < 0$, keeping controlled height), so that
+\[
+ J(t) - s = \frac{K'}{Q} \log\frac{\rho_h(t)}{U_s^{1/D}}.
+\]
+The threshold is the displaced power cut
+\[
+ \theta_s = h + \sigma U_s^{1/D},
+\]
+and the sign of $J(t) - s$ equals $\operatorname{sgn}(K') \cdot \sigma \cdot \operatorname{sgn}(t - \theta_s)$. Test whether $\theta_s$ lies inside the bracket $(l, r)$ by comparing $U_s$ against $|l - h|^D$ and $|r - h|^D$ (never comparing $\theta_{+\gamma/2}$ and $\theta_{-\gamma/2}$ against each other); process each interior cut sequentially via the independent point call of Lemma 3.3 and the outside-sign bracket rule of Section 5. On the surviving open subinterval, the signs of $J(t) - \gamma/2$ and $J(t) + \gamma/2$ are fixed: if $|J(t)| > \gamma/2$, return the strict sign of $F(t)$ (margin $> \gamma/4$); otherwise certify $|F(t)| \le \gamma$.
+\end{proof}
+
+
+\subsection{Consistent Adaptive Proxies via Symbolic Orthogonal Projection}\label{subsec:orth-proj}
+
+
+\begin{proposition}[Adaptive Oracle Simulation]\label{prop:sim}
+Starting from an initial open bracket $(l, r)$ with controlled-height field endpoints and outside-sign witnesses (Section 5), one can deterministically simulate the entire oracle procedure of Lemma 3.1 in strongly polynomial time (with polynomial intermediate bit-lengths on rational inputs), using polynomially many cut calls (Lemmas 3.3 and 3.4(1)). Either the simulation terminates early with an exact equilibrium solution, or it finishes on a surviving open subinterval $(l', r') \subseteq (l, r)$ together with a single affine solution certificate valid on $[l', r']$.
+\end{proposition}
+
+\begin{proof}
+Maintain the list of nonzero affine factors queried so far, appending a new coordinate to the true log vector $\ell(t)$ upon first use of each factor. Every logarithmic query from Lemma 3.1 has the form $a^T z + c$ with short integer vector $a$ and short integer $c$. Maintain an explicit matrix $P_{\mathrm{eq}}$ whose rows are the \textbf{original} short integer vectors $a^T$ of those queries previously declared zero that were linearly independent of earlier rows, together with the corresponding right-hand side vector $b_{\mathrm{eq}}$ (of entries $-c$). Define symbolically on the surviving open interval
+\[
+ z(t) = \ell(t) - P_{\mathrm{eq}}^T (P_{\mathrm{eq}} P_{\mathrm{eq}}^T)^{-1}(P_{\mathrm{eq}} \ell(t) - b_{\mathrm{eq}}),
+\]
+taking $z(t) = \ell(t)$ when $P_{\mathrm{eq}}$ is empty. Appending a new factor coordinate simply appends a zero column to $P_{\mathrm{eq}}$, leaving $P_{\mathrm{eq}} P_{\mathrm{eq}}^T$ unchanged.
+
+Let $M_{\mathrm{qry}} = \operatorname{poly}(N_0)$ bound the total number of logarithmic queries and factor coordinates in any run of Lemma 3.1, and let $A_{\max}$ bound $\|a\|_2$ over all original queries. Because every $s \times s$ integer Gram determinant $\det(P_{\mathrm{eq}} P_{\mathrm{eq}}^T)$ is a positive integer bounded by $A_{\max}^{2 s}$ (by Hadamard's inequality), for any new query vector $a$ whose orthogonal residual $u = (I - P_{\mathrm{eq}}^T (P_{\mathrm{eq}} P_{\mathrm{eq}}^T)^{-1} P_{\mathrm{eq}}) a$ is nonzero, the Schur-complement identity $\det(P_{\mathrm{eq}, +} P_{\mathrm{eq}, +}^T) = \det(P_{\mathrm{eq}} P_{\mathrm{eq}}^T) \|u\|_2^2 \ge 1$ yields
+\[
+ \|u\|_2^{-1} \le \sqrt{\det(P_{\mathrm{eq}} P_{\mathrm{eq}}^T)} \le A_{\max}^s \le A_{\max}^{M_{\mathrm{qry}}}.
+\]
+Choose a fixed short power of two $H_{\mathrm{proj}} \ge 2$ exceeding both $A_{\max}$ and $A_{\max}^{M_{\mathrm{qry}}}$ (its bit-length $\log_2 H_{\mathrm{proj}} = \operatorname{poly}(N_0)$ depends only on the uniform bounds of Lemma 3.1). By Cramer's rule on $P_{\mathrm{eq}} P_{\mathrm{eq}}^T$, the projected rational form $a^T z(t) + c = u^T \ell(t) + (c + a^T P_{\mathrm{eq}}^T(P_{\mathrm{eq}} P_{\mathrm{eq}}^T)^{-1} b_{\mathrm{eq}})$ is a short rational affine expression in $\ell(t)$.
+
+For the $j$-th logarithmic query ($j \ge 1$):
+\begin{itemize}
+\item Compute $u = (I - P_{\mathrm{eq}}^T(P_{\mathrm{eq}} P_{\mathrm{eq}}^T)^{-1} P_{\mathrm{eq}}) a$ in short exact rational arithmetic. If $u = 0$, then $a^T z(t) + c$ is a short rational constant independent of $t$; return its exact sign (including zero) without shrinking the bracket.
+\item If $u \ne 0$, invoke Lemma 4.1 on $a^T z(t) + c$ with tolerance
+\[
+   \tau_j = 2^{-p}(64 H_{\mathrm{proj}}^2)^{-j},
+\]
+whose bit-length is $O(p + j \log H_{\mathrm{proj}}) = \operatorname{poly}(N_0)$. If Lemma 4.1 certifies a strict sign (with $|a^T z(t) + c| \ge \tau_j / 4$ on the surviving open subinterval), return that sign and leave $(P_{\mathrm{eq}}, b_{\mathrm{eq}})$ unchanged. If Lemma 4.1 certifies $|a^T z(t) + c| \le \tau_j$, return zero and append row $a^T$ to $P_{\mathrm{eq}}$ and $-c$ to $b_{\mathrm{eq}}$.
+\end{itemize}
+
+Because $u \ne 0$, the enlarged matrix $P_{\mathrm{eq}, +}$ retains full row rank. Writing $z^{(j)}(t)$ for the symbolic projection after step $j$, when an independent row ($u \ne 0$) is newly declared zero at step $j$ we have $z^{(j)}(t) - z^{(j-1)}(t) = -\frac{a^T z^{(j-1)}(t) + c}{\|u\|_2^2} u$, whose Euclidean norm is bounded pointwise on the surviving open subinterval by
+\[
+ \bigl\|z^{(j)}(t) - z^{(j-1)}(t)\bigr\|_2 \le \frac{\tau_j}{\|u\|_2} \le H_{\mathrm{proj}} \tau_j.
+\]
+Summing over all steps $j \ge 1$ gives $\|z^{(k)}(t) - \ell(t)\|_\infty \le \|z^{(k)}(t) - \ell(t)\|_2 \le \sum_{j \ge 1} H_{\mathrm{proj}} \tau_j < 2^{-p}$. Moreover, for any strict test with $u \ne 0$ answered at step $j$, every subsequent change in $z(t)$ alters $a^T z(t) + c$ by at most
+\[
+ \|a\|_2 \sum_{i > j} H_{\mathrm{proj}} \tau_i \le H_{\mathrm{proj}}^2 \sum_{i > j} \tau_i = H_{\mathrm{proj}}^2 \frac{\tau_j}{64 H_{\mathrm{proj}}^2 - 1} < \frac{\tau_j}{4},
+\]
+strictly smaller than its certified margin $\tau_j / 4$. Meanwhile, every dependent test ($u = 0$) has $a$ in the row space of the current matrix $P_{\mathrm{eq}}$, so its value $a^T z^{(k)}(t) + c$ is a constant on the retained affine subspace $P_{\mathrm{eq}} z = b_{\mathrm{eq}}$ and is preserved identically (without needing any margin argument) by all later projections $z^{(k)}(t)$, as is every earlier declared zero equation $P_{\mathrm{eq}} z = b_{\mathrm{eq}}$.
+
+Consequently, at every surviving parameter $t$, the entire finite transcript agrees with exact comparisons on one fixed admissible proxy vector $z(t)$ within $2^{-p}$ of $\ell(t)$ (assigning unused coordinates their exact logarithms). Therefore every prefix is realizable by Lemma 3.1 (with the restart and dissociation bound of \cite[Lemma 5.1]{OAI26} holding pointwise at each fixed $t$), guaranteeing termination in at most $M_{\mathrm{qry}}$ queries.
+\end{proof}
+
+
+\subsection{Two-Level Composition and Rational Bit-Height Control}\label{subsec:two-level}
+
+
+The algorithm has strictly two recursion levels: the outer simulation (Proposition 4.2) answers affine signs and approximate projected log tests by issuing cuts to the outside-sign bracket, and each cut invokes an independent point call (Lemma 3.3) or one-sided germ (Lemma 3.4(1)) directly on the original pencil. Crucially, no numerical cut value is ever stored as a bracket endpoint for later cuts: every new bracket endpoint is an endpoint of the maximal validity interval of an affine solution piece, computed by constant-depth linear algebra on the original pencil (Lemma 3.1), and hence maintains uniformly controlled height throughout the entire execution. In the uncharged branch of Lemma 4.1, ordinary field cuts have height bounded by the actual endpoint logarithms and invoke germs at depth one with their own controlled-height safeguard; in the charged branch, $T \le \operatorname{poly}(L)$ charges $D$ and all exponents in $U$ to $\operatorname{poly}(L)$, giving controlled height inside Lemma 3.3. Thus every intermediate rational has bit-length $\operatorname{poly}(L)$ on rational inputs, while all operation counts are $\operatorname{poly}(N_0)$ independent of $L$ over arbitrary reals.
+
+
+
+\section{Outside-Sign Scalar Search, Certified Local Minimization, and Arbitrary Polyhedra}\label{sec:outside-sign}
+
+
+We now prove Theorems 1.1 and 1.2 in full generality, covering both compact and unbounded polyhedra.
+
+
+\subsection{The Outside-Sign Bracket Algorithm and Proof of Theorem 1.1(1)}\label{subsec:bracket}
+
+
+Apply the affine-hull reduction of Section 2.1 and the inertia-one decomposition of Proposition 2.1. If $\nu_-(\bar{S}) = 0$, compact $\mathrm{AVI}(P, G, q)$ is solved directly by \cite[Corollary 6]{OAI26}. Otherwise $G = M - a v v^T$ with $M + M^T \succeq 0$ and $a > 0$.
+
+When the frozen problems are feasible for all real $t$, given any initial finite bracket $[l, r]$ ($l < r$ controlled-height field endpoints) accompanied by:
+\begin{itemize}
+\item a \textbf{left outside witness} $x_L(t)$ valid on a nonempty open interval $(l - \delta_L, l)$ with strictly positive residual $d(x_L(t), t) = v^T x_L(t) - t > 0$ throughout $(l - \delta_L, l)$; and
+\item a \textbf{right outside witness} $x_R(t)$ valid on a nonempty open interval $(r, r + \delta_R)$ with strictly negative residual $d(x_R(t), t) = v^T x_R(t) - t < 0$ throughout $(r, r + \delta_R)$,
+\end{itemize}
+
+the \textbf{outside-sign scalar search} proceeds as follows. (When $P$ is compact, initialize $l = \min_{x \in P} v^T x - 1$ and $r = \max_{x \in P} v^T x + 1$ by \cite[Theorem 1]{OAI26} and take left/right germs by Lemma 3.4(1); since $v^T x \ge l + 1 > t$ for $t \le l$ and $v^T x \le r - 1 < t$ for $t \ge r$, both strict outside residual signs hold automatically.) By closedness of affine inequalities, $x_L(l) \in X(l)$ with $d(x_L(l), l) \ge 0$ and $x_R(r) \in X(r)$ with $d(x_R(r), r) \le 0$.
+
+Run the outer simulation of Proposition 4.2 on $(l, r)$. Whenever the simulation requests a cut $\theta$ (an ordinary field cut or a displaced power cut $h + \sigma U^{1/D}$):
+\begin{enumerate}
+\item If $\theta \le l$ or $\theta \ge r$ (decided by exact field comparison or exact powering against $|l - h|^D$ and $|r - h|^D$), the side of $\theta$ on $(l, r)$ is already fixed; return that side without modifying $(l, r)$.
+\item If $\theta \in (l, r)$: for an ordinary field cut invoke the right germ (Lemma 3.4(1)) at $\theta$; for a displaced power cut invoke the independent point call (Lemma 3.3) at $\theta$, and if its returned maximal validity interval is a singleton $[c, c]$ (meaning $\theta = c$ is a known field point), invoke the right germ at $c$ instead. Intersect the \textbf{full} maximal closed validity interval of the returned affine piece $x(t)$ (including validity to the left of $\theta$) with $[l, r]$, obtaining a closed subinterval $[c, e] \subseteq [l, r]$ containing $\theta$ of strictly positive length $c < e$.
+\item On $[c, e]$, the residual $d(t) = v^T x(t) - t$ is affine. Evaluate its signs at $c$ and $e$, testing the cases in the following order (giving Case B explicit precedence over Case C when $d(c) < 0 < d(e)$):
+\begin{itemize}
+\item \textbf{Case A ($d(t) \equiv 0$ on $[c, e]$):} Terminate and return $t_* = \tfrac{1}{2}(c + e)$ and $x_* = x(t_*)$.
+\item \textbf{Case B ($d(t) > 0$ immediately to the left of $e$, i.e., $d(e) > 0$, or $d(e) = 0$ and $d(c) > 0$):} Update $l \leftarrow e$, retain $x(t)$ restricted to a nonempty open subinterval $(c', e) \subseteq (c, e)$ on which $d(t) > 0$ strictly (taking $c' = c$ if $d(c) \ge 0$ and $c'$ equal to the unique root of $d$ in $(c, e)$ if $d(c) < 0$) as the new left outside witness, and tell the simulation that the surviving open interval lies to the right of $\theta$ (valid since $\theta \le e = l_{\mathrm{new}}$).
+\item \textbf{Case C (not Case B, and $d(t) < 0$ immediately to the right of $c$, i.e., $d(c) < 0$, or $d(c) = 0$ and $d(e) < 0$):} Update $r \leftarrow c$, retain $x(t)$ restricted to a nonempty open subinterval $(c, e') \subseteq (c, e)$ on which $d(t) < 0$ strictly (here $d(e) \le 0$ since Case B did not apply, so $e' = e$) as the new right outside witness, and tell the simulation that the surviving open interval lies to the left of $\theta$ (valid since $r_{\mathrm{new}} = c \le \theta$).
+\item \textbf{Case D (otherwise):} Then $d(c) > 0$ and $d(e) < 0$. Solve the linear equation $d(t_*) = 0$ for the unique root $t_* \in (c, e)$, terminate, and return $x_* = x(t_*)$.
+\end{itemize}
+\end{enumerate}
+
+If any move in Case B or C produces a collapsed bracket $l = r = p$, exit the simulation immediately. Likewise, if the simulation finishes on a non-collapsed interval $(l, r)$ with a single affine piece $x(t)$ valid on $[l, r]$, apply Step 3 once more with $[c, e] = [l, r]$: either Case A or D finishes inside $(l, r)$, or Case B/C collapses the bracket to $p = r$ or $p = l$.
+
+At a collapsed bracket $l = r = p$, the two outside witnesses evaluate at $p$ to $x_L = x_L(p) \in X(p)$ with $d_L = v^T x_L - p \ge 0$ and $x_R = x_R(p) \in X(p)$ with $d_R = v^T x_R - p \le 0$. If $d_L = 0$ return $x_* = x_L$; if $d_R = 0$ return $x_* = x_R$; otherwise set
+\[
+ \lambda = \frac{d_L}{d_L - d_R} \in (0, 1), \qquad x_* = (1 - \lambda) x_L + \lambda x_R.
+\]
+By Lemma 2.2, $X(p)$ is convex, so $x_* \in X(p)$ and $v^T x_* - p = (1 - \lambda) d_L + \lambda d_R = 0$. Hence $x_*$ solves $\mathrm{AVI}(P, G, q)$. Because every new bracket endpoint is a boundary of a maximal validity interval from Lemma 3.1, all endpoints have uniformly controlled height throughout. This proves Theorem 1.1(1) and Theorem 1.1(3). \qed
+
+\begin{figure}[!tb]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax2a,
+  at={(0, 5.70cm)},
+  width=12.6cm, height=4.10cm,
+  scale only axis,
+  xmin=-2.45, xmax=2.45,
+  ymin=-1.10, ymax=0.88,
+  xtick={-2,-1,0,1,2},
+  xticklabels={},
+  ytick={-1.0,-0.5,0.0,0.5},
+  ylabel={Objective \& envelope},
+  ylabel style={font=\footnotesize},
+  tick label style={font=\footnotesize},
+  grid=major, grid style={black!10},
+  legend style={font=\tiny, at={(0.5,1.02)}, anchor=south, legend columns=2, column sep=8pt,
+                draw=black!25, fill=white, rounded corners=2pt, inner sep=2pt},
+  title={(a) Universal lower bound $E(v^T y) \le f(y)$ and certified slab ($f(x) = -\tfrac{1}{2}x^2$ on $P=[-1,1]$)},
+  title style={font=\footnotesize\bfseries, at={(0,1.22)}, anchor=south west},
+  clip=true,
+]
+  \fill[spPrior!10] (axis cs:-2.45,-1.10) rectangle (axis cs:-2.0,0.88);
+  \fill[hardPrior!10] (axis cs:2.0,-1.10) rectangle (axis cs:2.45,0.88);
+  \fill[weakAmber!15] (axis cs:0.0,-1.10) rectangle (axis cs:2.0,0.88);
+
+  \addplot[archNavy, dashed, line width=1.4pt, domain=-1:1, samples=41] {-0.5*x^2};
+  \addlegendentry{Objective $f(x) = -\tfrac{1}{2}x^2$ on $[-1,1]$}
+
+  \addplot[spNew, line width=1.7pt, domain=-2.45:0, samples=50] {0.5*x^2 + x};
+  \addlegendentry{Lower envelope $E(t) = \tfrac{1}{2}t^2 - |t|$}
+  \addplot[spNew, line width=1.7pt, domain=0:2.45, samples=50, forget plot] {0.5*x^2 - x};
+
+  \addplot[only marks, mark=x, mark size=4pt, line width=1.6pt, hardNew] coordinates {(0,0)};
+  \addlegendentry{Naive interpolation trap: $t=0$ (global max)}
+
+  \addplot[only marks, mark=star, mark size=4.5pt, line width=1.2pt, spNew] coordinates {(1,-0.5)};
+  \addlegendentry{Certified local min: $t_*=1, x_*=+1$ ($w=1$)}
+
+  \draw[spNew, dashed, line width=1.0pt] (axis cs:-2,-1.10) -- (axis cs:-2,0.88);
+  \draw[hardNew, dashed, line width=1.0pt] (axis cs:2,-1.10) -- (axis cs:2,0.88);
+  \draw[black!45, dotted, line width=0.9pt] (axis cs:0,-1.10) -- (axis cs:0,0.88);
+
+  \node[font=\tiny, text=spNew, anchor=north west] at (axis cs:-1.96, 0.80) {$l=-2$};
+  \node[font=\tiny, text=hardNew, anchor=north east] at (axis cs:1.96, 0.80) {$r=+2$};
+  \node[font=\tiny, text=spNew, align=center] at (axis cs:-2.23, -0.52) {Left\\witness\\$E'<0$};
+  \node[font=\tiny, text=hardNew, align=center] at (axis cs:2.23, -0.52) {Right\\witness\\$E'>0$};
+
+  \draw[->, >=Latex, line width=0.8pt, hardNew] (axis cs:-0.72, 0.36) -- (axis cs:-0.07, 0.04);
+  \node[font=\tiny\bfseries, text=hardNew, align=center] at (axis cs:-1.05, 0.50) {Trap at $t=0$\\($X(0)=[-1,1]$, max)};
+
+  \draw[->, >=Latex, line width=0.8pt, spNew] (axis cs:1.10, 0.14) -- (axis cs:1.01, -0.40);
+  \node[font=\tiny\bfseries, text=spNew, align=center] at (axis cs:1.12, 0.36) {Certified local min\\$t_*=1, E(t_*)=-\tfrac{1}{2}$};
+
+  \draw[<->, >=Latex, line width=1.1pt, weakAmber!75!black] (axis cs:0.03, -0.78) -- (axis cs:1.97, -0.78);
+  \node[font=\tiny\bfseries, text=weakAmber!65!black, anchor=north, fill=weakAmber!15, inner sep=1pt] at (axis cs:1.0, -0.80)
+    {Certified slab $[0,2]$ ($w=1$)};
+\end{axis}
+
+\begin{axis}[
+  name=ax2b,
+  at={(0, 0cm)},
+  width=12.6cm, height=3.85cm,
+  scale only axis,
+  xmin=-2.45, xmax=2.45,
+  ymin=-1.65, ymax=1.65,
+  xtick={-2,-1,0,1,2},
+  ytick={-1.5,-1.0,-0.5,0.0,0.5,1.0,1.5},
+  xlabel={Frozen scalar parameter $t = v^T x$},
+  ylabel={Residual $d(x,t) = v^T x - t$},
+  xlabel style={font=\footnotesize},
+  ylabel style={font=\footnotesize},
+  tick label style={font=\footnotesize},
+  grid=major, grid style={black!10},
+  legend style={font=\tiny, at={(0.5,1.02)}, anchor=south, legend columns=3, column sep=5pt,
+                draw=black!25, fill=white, rounded corners=2pt, inner sep=2pt},
+  title={(b) Residual $d(X(t),t) = -E'(t)/a$: outside-sign invariant bypasses $t=0$ jump},
+  title style={font=\footnotesize\bfseries, at={(0,1.16)}, anchor=south west},
+  clip=true,
+]
+  \fill[spPrior!10] (axis cs:-2.45,-1.65) rectangle (axis cs:-2.0,1.65);
+  \fill[hardPrior!10] (axis cs:2.0,-1.65) rectangle (axis cs:2.45,1.65);
+  \fill[weakAmber!15] (axis cs:0.0,-1.65) rectangle (axis cs:2.0,1.65);
+
+  \draw[black!55, line width=0.6pt] (axis cs:-2.45,0) -- (axis cs:2.45,0);
+  \draw[spNew, dashed, line width=1.0pt] (axis cs:-2,-1.65) -- (axis cs:-2,1.65);
+  \draw[hardNew, dashed, line width=1.0pt] (axis cs:2,-1.65) -- (axis cs:2,1.65);
+
+  \addplot[archNavy, line width=1.4pt] coordinates {(-2.45,1.45) (0,-1.0)};
+  \addlegendentry{Left branch $x(t)=-1$: $d(t)=-1-t$}
+
+  \addplot[hardNew, dashed, line width=1.6pt] coordinates {(0,-1.0) (0,1.0)};
+  \addlegendentry{Set-valued jump $d(X(0),0)=[-1,+1]$}
+
+  \addplot[spNew, line width=1.9pt] coordinates {(0,1.0) (2,-1.0)};
+  \addlegendentry{Right-germ piece on $[0,2]$: $d(t)=1-t$}
+
+  \addplot[hardNew, line width=1.4pt, forget plot] coordinates {(2,-1.0) (2.45,-1.45)};
+  \addplot[only marks, mark=o, mark size=2.8pt, line width=1.2pt, spNew, fill=white, forget plot] coordinates {(0,1) (2,-1)};
+  \addplot[only marks, mark=x, mark size=4pt, line width=1.5pt, hardNew, forget plot] coordinates {(0,0)};
+  \addplot[only marks, mark=star, mark size=4.5pt, line width=1.2pt, spNew, forget plot] coordinates {(1,0)};
+
+  \node[font=\tiny, text=spNew] at (axis cs:-2.23, 0.45) {$d_L>0$};
+  \node[font=\tiny, text=hardNew] at (axis cs:2.23, -0.52) {$d_R<0$};
+
+  \draw[->, >=Latex, line width=0.75pt, hardNew] (axis cs:-0.72, 0.56) -- (axis cs:-0.07, 0.05);
+  \node[font=\tiny\bfseries, text=hardNew, align=center] at (axis cs:-0.98, 0.85) {Jump crosses $d=0$\\at local max $t=0$};
+
+  \draw[->, >=Latex, line width=0.75pt, spNew] (axis cs:0.42, 1.24) -- (axis cs:0.07, 1.03);
+  \node[font=\tiny\bfseries, text=spNew, align=left, anchor=west] at (axis cs:0.44, 1.26) {Right germ: $d(0)=+1>0$};
+
+  \draw[->, >=Latex, line width=0.75pt, spNew] (axis cs:1.30, 0.55) -- (axis cs:1.05, 0.09);
+  \node[font=\tiny\bfseries, text=spNew, align=center] at (axis cs:1.42, 0.72) {Case D root $t_*=1$};
+\end{axis}
+\end{tikzpicture}}
+\caption{\textbf{Outside-sign scalar search and certified local-optimality slab (Section~\ref{sec:outside-sign}, Remark in Section~\ref{subsec:thm12}).}
+On the canonical nonconvex example $f(x) = -\tfrac{1}{2}x^2$ over $P = [-1,1]$, naive fixed-point interpolation at $t = 0$ lands on the global maximizer $0 \in X(0) = [-1,1]$. Maintaining strict outside residual signs ($d_L > 0$ left of $l$, $d_R < 0$ right of $r$) and querying the right germ at $\theta = 0$ yields the affine piece $x(t) = +1$ on $[c,e] = [0,2]$ with $d(c) = +1 > 0 > -1 = d(e)$, locking deterministically onto the Case~D root $t_* = 1$ with certified local-optimality slab $[t_*-w, t_*+w] = [0,2]$.}
+\label{fig:outside-sign}
+\end{figure}
+
+
+\subsection{Proof of Theorem 1.1(2) (Recession Alternative on Arbitrary Polyhedra)}\label{subsec:recession}
+
+Let $P = \{x \in \mathbb{R}^d : Ax \le b\}$ be any nonempty explicit polyhedron (in reduced affine coordinates), and write $G = M - a v v^T$ with $M + M^T \succeq 0$ and $a > 0$ (if $a = 0$, the same feasibility check below with $v = 0$ directly either solves $\mathrm{AVI}(P, M, q)$ via \cite[Theorem 5]{OAI26} or yields a recession direction $d$ with $Ad \le 0$, $d^T M d = 0$).
+
+For any fixed $t \in \mathbb{R}$, by Cottle's theorem~\cite{CPS09} and \cite[Theorem 5 and Corollary 6]{OAI26} applied to the split-variable monotone LCP, $\mathrm{AVI}(P, M, q - a v t)$ admits a solution if and only if the linear system
+\[
+ Ax \le b, \qquad M x + A^T \mu + q - a v t = 0, \qquad \mu \ge 0 \tag{5.1}
+\]
+is feasible in $(x, \mu)$. Viewing $t$ as a variable in (5.1), maximize and minimize $t$ over (5.1) using \cite[Theorem 1]{OAI26} to decide whether the projection of (5.1) onto $t$ is all of $\mathbb{R}$. Because the projection of a polyhedron onto a coordinate is a closed interval (or empty), if the projection is not all of $\mathbb{R}$, then $t_{\max} + 1$ (when bounded above) or $t_{\min} - 1$ (when bounded below) lies strictly outside it.
+\begin{itemize}
+\item \textbf{Case 1 (Some $t_0 \in \mathbb{R}$ fails (5.1)).} Choose an explicit field value $t_0 \in \mathbb{K}$ strictly outside the projected interval (taking $t_0 = 0$ if (5.1) is empty, or $t_{\max} + 1$ / $t_{\min} - 1$). At $t = t_0$, Farkas's lemma (\cite[Theorem 1]{OAI26}) produces $(\lambda, d)$ with $\lambda \ge 0$, $A d \le 0$, $A^T \lambda = M^T d$, and $b^T \lambda + (q - a v t_0)^T d < 0$ (using multiplier $-d$ on the equality block). If $d = 0$, then $\lambda \ge 0$, $A^T \lambda = 0$, $b^T \lambda < 0$, contradicting nonemptiness of $P$. Hence $d \ne 0$, and
+\[
+   0 \le d^T M d = (M^T d)^T d = (A^T \lambda)^T d = \lambda^T(A d) \le 0,
+\]
+giving $d^T M d = 0$ and thus $d^T G d = -a(v^T d)^2 \le 0$. Return $d$.
+\item \textbf{Case 2 ((5.1) is feasible for every $t \in \mathbb{R}$).} Then $X(t) \ne \emptyset$ for all $t \in \mathbb{R}$, so Lemma 3.1 applies to the split-variable monotone LCP. Invoke the infinity germs of Lemma 3.4(2) at $t = \sigma \tau$ ($\tau \to +\infty$, $\sigma \in \{+1, -1\}$), returning affine rays $x_\sigma(\sigma \tau) = x_{0, \sigma} + \tau d_\sigma$ and $\mu_\sigma(\sigma \tau) = \mu_{0, \sigma} + \tau \lambda_\sigma$ valid for all $\tau \ge \tau_\sigma$. Comparing leading terms as $\tau \to +\infty$ in primal feasibility, dual nonnegativity, complementarity, and stationarity yields
+\[
+   A d_\sigma \le 0, \qquad \lambda_\sigma \ge 0, \qquad \lambda_\sigma^T (A d_\sigma) = 0, \qquad M d_\sigma + A^T \lambda_\sigma = \sigma a v.
+\]
+Dotting the last equation with $d_\sigma$ gives $d_\sigma^T M d_\sigma = \sigma a (v^T d_\sigma)$.
+\begin{itemize}
+\item If $\sigma v^T d_\sigma \ge 1$ for either $\sigma \in \{+1, -1\}$, then $d_\sigma \ne 0$ and $d_\sigma^T G d_\sigma = d_\sigma^T M d_\sigma - a(v^T d_\sigma)^2 = a(\sigma v^T d_\sigma)(1 - \sigma v^T d_\sigma) \le 0$. Return $d_\sigma$.
+\item Otherwise $\sigma v^T d_\sigma < 1$ for both $\sigma = \pm 1$. Then $d(x_+(\tau), \tau)$ has strictly negative slope $v^T d_+ - 1 < 0$ and $d(x_-(-\tau), -\tau)$ has strictly positive slope $v^T d_- + 1 > 0$. Choosing a field scalar $\tau_0 > \max(\tau_+, \tau_-)$ strictly beyond both affine residual zeros provides an outside-sign bracket $[-\tau_0, \tau_0]$ with valid outside affine witnesses $x_-$ and $x_+$; the scalar search of Section 5.1 then computes a solution $x_* \in P$ of $\mathrm{AVI}(P, G, q)$. This proves Theorem 1.1(2). \qed
+\end{itemize}
+\end{itemize}
+
+
+\subsection{Proof of Theorem 1.2 (Arbitrary-Polyhedron Boundedness and Certified Local Minimizer)}\label{subsec:thm12}
+
+
+Test feasibility of $P = \{x : Ax \le b\}$ and pass to full-dimensional affine coordinates via Section 2.1 (returning the Farkas certificate if $P$ is empty; recall that $G$ is globally symmetric, or replaced by its global symmetric part before translating). Apply Proposition 2.1 to the reduced symmetric Hessian. If $\nu_-(\bar{S}) = 0$, the quadratic program is convex and \cite[Corollary 6 and Section 7.1]{OAI26} either returns an explicit unboundedness ray or returns a global minimizer $x_* \in P$, which is a certified relative local minimizer with arbitrary positive radius (take $\rho = 1$), completing the algorithm before invoking $a > 0$. Otherwise write
+\[
+ f(x) = H(x) - \tfrac{a}{2}(v^T x)^2, \qquad H(x) = \tfrac{1}{2} x^T N x + q^T x, \qquad N \succeq 0, \quad a > 0.
+\]
+For each $t \in \mathbb{R}$, define the frozen convex quadratic $f_t(x) = f(x) + \tfrac{a}{2}(v^T x - t)^2 = H(x) - a t (v^T x) + \tfrac{a}{2} t^2$.
+
+\textbf{Step 1 (Unboundedness of any frozen convex program).} By \cite[Section 7.1, equation (7.2)]{OAI26}, $f_t$ is unbounded below on $P$ if and only if there exists $d \in \mathbb{R}^d$ satisfying
+\[
+ A d \le 0, \qquad N d = 0, \qquad (q - a v t)^T d < 0. \tag{5.2}
+\]
+Test whether any $t \in \mathbb{R}$ admits such a direction $d$ via three strongly polynomial linear feasibility checks (\cite[Theorem 1]{OAI26}) on $A d \le 0, N d = 0$ with the respective additional inequality: (i) $v^T d \ge 1$, (ii) $v^T d \le -1$, or (iii) $q^T d \le -1$.
+\begin{itemize}
+\item If (i) or (ii) is feasible, then $v^T d \ne 0$, so along the feasible ray $x_0 + \lambda d \subseteq P$ ($\lambda \ge 0$, from any $x_0 \in P$), $f(x_0 + \lambda d)$ has strictly negative leading quadratic term $-\tfrac{a}{2}(v^T d)^2 \lambda^2 \to -\infty$. Return this ray.
+\item If (i) and (ii) are infeasible, every $d$ with $A d \le 0, N d = 0$ satisfies $v^T d = 0$, so (5.2) reduces to $q^T d < 0$. If (iii) is feasible, then $f(x_0 + \lambda d) = f(x_0) + \lambda q^T d \to -\infty$. Return this ray.
+\end{itemize}
+
+\textbf{Step 2 (Global envelope $E(t)$ and infinity germs).} When all three tests fail, every frozen convex quadratic $f_t$ attains a finite minimum on $P$ by \cite[Section 7.1]{OAI26}, with minimizer set $X(t) \ne \emptyset$. Define the one-dimensional envelope on all of $\mathbb{R}$:
+\[
+ E(t) = \min_{x \in P} f_t(x) = \min_{x \in P} \bigl[H(x) - a t (v^T x) + \tfrac{a}{2} t^2\bigr].
+\]
+Clearly $\inf_{x \in P} f(x) = \inf_{x \in P} \inf_{t \in \mathbb{R}} f_t(x) = \inf_{t \in \mathbb{R}} E(t)$. Moreover, for every $y \in P$, substituting $t = v^T y$ yields the universal lower bound
+\[
+ E(v^T y) \le f_{v^T y}(y) = f(y), \tag{5.3}
+\]
+with equality $E(t_*) = f(x_*)$ whenever $x_* \in X(t_*)$ and $v^T x_* = t_*$. Because $E(t) - \tfrac{a}{2} t^2 = \inf_{x \in P}(H(x) - a t v^T x)$ is a finite concave function on $\mathbb{R}$, $E$ is continuous on all of $\mathbb{R}$. Furthermore, on the interior of any interval where a certified affine piece $x(t)$ is valid, $E(t) = f_t(x(t))$ is a quadratic polynomial whose derivative at any interior $t_0$ equals that of the touching quadratic upper bound $\phi(t) = f_t(x(t_0))$, namely
+\[
+ E'(t_0) = -a\bigl(v^T x(t_0) - t_0\bigr) = -a \, d(x(t_0), t_0). \tag{5.4}
+\]
+
+Apply Lemma 3.4(2) at $t = \sigma \tau$ ($\tau \to +\infty$, $\sigma \in \{+1, -1\}$) to obtain affine minimizing rays $x_\sigma(\sigma \tau)$ valid for all $\tau \ge \tau_\sigma$ (with explicit controlled-height thresholds $\tau_\sigma \ge 0$). Each tail value $E(\sigma \tau) = f_{\sigma \tau}(x_\sigma(\sigma \tau))$ is an explicit quadratic polynomial in $\tau$:
+\begin{itemize}
+\item \textbf{Unbounded tail:} If $E(\sigma \tau) \to -\infty$ as $\tau \to +\infty$ for either $\sigma \in \{+1, -1\}$, then since $f(x_\sigma(\sigma \tau)) \le E(\sigma \tau) \to -\infty$ by $f \le f_{\sigma \tau}$ and $f_{\sigma \tau}(x_\sigma(\sigma \tau)) = E(\sigma \tau)$, the feasible affine ray $x_\sigma(\sigma \tau)$ ($\tau \ge \tau_\sigma$) explicitly witnesses unboundedness below of $f$ on $P$. Return this ray.
+\item \textbf{Flat tail:} Otherwise both tail quadratics are bounded below as $\tau \to +\infty$, hence $E$ is bounded below on all of $\mathbb{R}$ by continuity on $[-\tau_-, \tau_+]$, so $\inf_{x \in P} f(x) > -\infty$. If either tail quadratic $E(\sigma \tau)$ is constant for $\tau \ge \tau_\sigma$, then $\tfrac{d}{d\tau} E(\sigma \tau) = -a \sigma (v^T x_\sigma(\sigma \tau) - \sigma \tau) \equiv 0$, so $v^T x_\sigma(\sigma \tau) = \sigma \tau$ on the ray. Taking $t_* = \sigma (\tau_\sigma + 1)$, $x_* = x_\sigma(t_*)$, and slab half-width $w = 1 > 0$ gives $E(t) = E(t_*)$ for all $|t - t_*| \le w$.
+\item \textbf{Strictly increasing tails:} Otherwise both tail quadratics $E(+\tau)$ and $E(-\tau)$ tend to $+\infty$ as $\tau \to +\infty$, so by (5.4), $\tfrac{d}{d\tau} E(\sigma \tau) = -a \sigma (v^T x_\sigma(\sigma \tau) - \sigma \tau) > 0$ for all sufficiently large $\tau$. Choosing a controlled-height field scalar $\tau_0 > \max(\tau_+, \tau_-)$ strictly past all existing affine derivative zeros gives $d(x_+(\tau), \tau) < 0$ for $\tau \ge \tau_0$ and $d(x_-(-\tau), -\tau) > 0$ for $\tau \ge \tau_0$. Run the outside-sign scalar search of Section 5.1 on $[-\tau_0, \tau_0]$ with outside witnesses $x_-$ and $x_+$.
+\end{itemize}
+
+\textbf{Step 3 (Explicit certified local-optimality radius).} In every finite termination branch, the returned $(t_*, x_*)$ satisfies $x_* \in X(t_*)$, $v^T x_* = t_*$, and we obtain an explicit positive slab half-width $w \in \mathbb{K}_{> 0}$ of controlled height with $E(t) \ge E(t_*)$ for all $|t - t_*| \le w$:
+\begin{itemize}
+\item In the flat-tail branch, $w = 1$.
+\item In Case A ($d \equiv 0$ on $[c, e]$, $t_* = \tfrac{1}{2}(c + e)$), $E'(t) = 0$ on $(c, e)$, so $w = \tfrac{1}{2}(e - c) > 0$.
+\item In Case D ($d(c) > 0$, $d(e) < 0$, unique root $t_* \in (c, e)$), $E'(t) < 0$ on $(c, t_*)$ and $E'(t) > 0$ on $(t_*, e)$, so $w = \min(t_* - c, e - t_*) > 0$.
+\item At a collapsed bracket ($l = r = p = t_*$), the left outside witness gives $E' < 0$ on $(p_L, p)$ and the right outside witness gives $E' > 0$ on $(p, p_R)$ (shortening each witness interval to keep its affine residual of strict sign and truncating any ray at distance $1$ from $p$). Continuity of $E$ at $p$ gives $E(t) \ge E(p)$ on $[p_L, p_R]$, with $w = \min(p - p_L, p_R - p) > 0$ (strictly positive even when $t_*$ is an extreme value of $v^T P$, because $E$ is defined on all of $\mathbb{R}$ and both witnesses lie outside $p$).
+\end{itemize}
+
+By (5.3), $f(y) \ge E(v^T y) \ge E(t_*) = f(x_*)$ for all $y \in P$ with $|v^T y - t_*| \le w$. Setting $\bar{\rho} = w / (1 + \|v\|_1) \in \mathbb{K}_{> 0}$ in reduced coordinates and pulling back to the original ambient coordinates via $y - y_* = J(x - x_*)$ with $\rho = \bar{\rho} / (1 + \|J\|_\infty) \in \mathbb{K}_{> 0}$ (where $\|J\|_\infty = \max_i \sum_j |J_{ij}|$ is the induced $\ell_\infty$ operator norm) guarantees $\|x - x_*\|_\infty \le \rho \implies f(x) \ge f(x_*)$ for all $x \in P$. This proves Theorem~1.2. \qed
+
+\emph{Remark (Necessity of the outside-sign invariant).} Interpolating two optimizers of opposite residual sign at an arbitrary parameter without enforcing strict outside signs can produce a local maximum of $E$ and $f$: on $P = [-1, 1]$ with $H = 0$, $v = 1$, $a = 1$, $f(x) = -\tfrac{1}{2} x^2$, every point of $[-1, 1]$ lies in $X(0)$ and the fixed point $0$ is the global maximizer.
+
+
+
+\section{Unbounded Complementarity: Joint Total \texorpdfstring{$P$}{P}-Matrix and Strict Copositivity Certificate}\label{sec:lcp}
+
+
+We now prove Theorem 1.3 and establish the matching sharp two-direction PPAD-completeness barrier for entrywise-positive matrices (Theorem 1.5(3)). Recall that $G \in \mathbb{R}^{n \times n}$ is a \textbf{$P$-matrix} if $\det G_{SS} > 0$ for every nonempty $S \subseteq [n]$, and \textbf{strictly copositive} if $y^T G y > 0$ for every nonzero $y \in \mathbb{R}_{\ge 0}^n$. Neither implies the other: $\begin{pmatrix} 1 & -4 \\ 0 & 1 \end{pmatrix}$ is a $P$-matrix that fails strict copositivity, whereas $\begin{pmatrix} 1 & 2 \\ 2 & 1 \end{pmatrix}$ is strictly copositive but not a $P$-matrix.
+
+
+\subsection{Proof of Theorem 1.3}\label{subsec:thm13}
+
+
+Apply Proposition 2.1 to write $G = N - a v v^T$ with $N + N^T \succeq 0$ and $a > 0$ (if $G$ is already monotone, set $N = G$, $v = 0$, $a = 1$, and execute Step 1 below: if Step 1 is feasible it returns the joint certificate $(y, S)$ directly, and if Step 1 is infeasible then Step 2 guarantees $\mathrm{LCP}(G, q)$ is feasible so \cite[Theorem 5]{OAI26} solves it directly without entering Step 3).
+
+\textbf{Step 1 (Degenerate monotone ray test).} Using \cite[Theorem 1]{OAI26}, test feasibility of the linear system
+\[
+ y \ge 0, \qquad \mathbf{1}^T y = 1, \qquad N y \ge 0, \qquad (N + N^T) y = 0.
+\]
+Suppose a solution $y$ exists, and set $S = \operatorname{supp}(y) \ne \emptyset$. Because $y \ge 0$, $N y \ge 0$, and $y^T N y = \tfrac{1}{2} y^T(N + N^T) y = 0$, every positive coordinate $i \in S$ must satisfy $(N y)_i = 0$, so $N_{SS} y_S = 0$ and $\det N_{SS} = 0$. Consequently $y^T G y = y^T N y - a(v^T y)^2 = -a(v^T y)^2 \le 0$.
+
+We claim that for \textbf{every} square matrix $A$ with $A + A^T \succeq 0$ and every $a \ge 0$, $b \in \mathbb{R}^k$,
+\[
+ \det A \ge 0 \qquad \text{and} \qquad \det(A - a b b^T) \le \det A. \tag{6.1}
+\]
+Indeed, for every $\epsilon > 0$, $A_\epsilon = A + \epsilon I$ has $A_\epsilon + A_\epsilon^T \succeq 2\epsilon I \succ 0$, so $A_\epsilon$ is nonsingular and continuity from large $\epsilon$ gives $\det A_\epsilon > 0$. Setting $u = A_\epsilon^{-1} b$, we have $b^T A_\epsilon^{-1} b = u^T A_\epsilon^T u = \tfrac{1}{2} u^T (A_\epsilon + A_\epsilon^T) u \ge \epsilon \|u\|_2^2 \ge 0$. By the matrix determinant lemma, $\det(A_\epsilon - a b b^T) = (\det A_\epsilon)(1 - a \, b^T A_\epsilon^{-1} b) \le \det A_\epsilon$. Letting $\epsilon \downarrow 0$ proves (6.1). Applying (6.1) to $A = N_{SS}$ and $b = v_S$ yields $\det G_{SS} \le \det N_{SS} = 0$, returning the simultaneous certificate $(y, S)$ of Part 2.
+
+\textbf{Step 2 (Global feasibility of the parameterized monotone LCP).} Suppose Step 1 is infeasible. We claim $\mathrm{LCP}(N, q - a v t)$ is feasible for every $t \in \mathbb{R}$. Otherwise, \cite[Theorem 5]{OAI26} yields $u \ge 0$ with $N^T u \le 0$ and $(q - a v t)^T u < 0$, so $u \ne 0$. Then $0 \ge u^T N^T u = \tfrac{1}{2} u^T(N + N^T) u \ge 0$, forcing $(N + N^T) u = 0$ and $N u = -N^T u \ge 0$; normalizing $u / (\mathbf{1}^T u)$ contradicts Step 1. By Lemma 2.2 on $\mathbb{R}_{\ge 0}^n$, $X(t)$ is nonempty, closed, and convex for every $t \in \mathbb{R}$, and Lemma 3.1 applies verbatim.
+
+\textbf{Step 3 (Germs at $\pm \infty$ and finite-bracket reduction).} Invoke Lemma 3.4(2) at $t = \sigma \tau$ ($\tau \to +\infty$, $\sigma \in \{+1, -1\}$) to obtain affine solution rays $z_\sigma(\sigma \tau) = \tau y_\sigma + z_{0, \sigma}$ valid for $\tau \ge \tau_\sigma$. Nonnegativity for large $\tau$ implies $y_\sigma \ge 0$.
+\begin{itemize}
+\item If $\sigma v^T y_\sigma \ge 1$ for either $\sigma \in \{+1, -1\}$, then $y_\sigma \ne 0$ and $S = \operatorname{supp}(y_\sigma) \ne \emptyset$. For all large $\tau$, positivity on $S$ forces $(N z_\sigma(\sigma \tau) + q - \sigma a v \tau)_i = 0$ for all $i \in S$. Comparing leading $\tau$-coefficients gives $N_{SS} (y_\sigma)_S = \sigma a v_S$, whence
+\[
+   G_{SS} = N_{SS} - a v_S v_S^T = N_{SS}\bigl(I - \sigma (y_\sigma)_S v_S^T\bigr).
+\]
+By (6.1), $\det N_{SS} \ge 0$, so
+\[
+   \det G_{SS} = (\det N_{SS})\bigl(1 - \sigma v^T y_\sigma\bigr) \le 0, \qquad y_\sigma^T G y_\sigma = a (\sigma v^T y_\sigma)\bigl(1 - \sigma v^T y_\sigma\bigr) \le 0,
+\]
+returning the simultaneous certificate $(y_\sigma, S)$ of Part 2.
+\item Otherwise $\sigma v^T y_\sigma < 1$ for both $\sigma = \pm 1$. Choosing $\tau_0 > \max(\tau_+, \tau_-)$ strictly beyond both affine residual zeros gives an outside-sign bracket $[-\tau_0, \tau_0]$ with outside witnesses $z_-$ and $z_+$, and the scalar search of Section 5.1 solves $\mathrm{LCP}(G, q)$ in deterministic strongly polynomial time. \qed
+\end{itemize}
+
+
+\subsection{Sharpness: Entrywise-Positive LCP PPAD-Completeness and Strictly Copositive Membership}\label{subsec:thm15-3}
+
+
+We record the proof of Theorem 1.5(3), using Theorem 1.5(2) (proved independently in Section 8.2).
+
+\textbf{Proof of Theorem 1.5(3).} Take any rational symmetric game $(C, C^T)$ from Theorem 1.5(2) whose symmetric part $\tfrac{1}{2}(C + C^T)$ has exactly two positive eigenvalues on both $\mathbb{R}^N$ and $e^\perp = \{\xi : \mathbf{1}^T \xi = 0\}$. Set $\beta = 1 + \max_{ij} |C_{ij}|$, $G = \beta \mathbf{1}\mathbf{1}^T - C$, and $q = -\mathbf{1}$. Every entry satisfies $G_{ij} \ge 1$, so $G$ is entrywise positive (hence strictly copositive). Since $\tfrac{1}{2}(G + G^T) = \beta \mathbf{1}\mathbf{1}^T - \tfrac{1}{2}(C + C^T)$ adds a rank-one positive semidefinite matrix vanishing on $e^\perp$, we have $\nu_-(\tfrac{1}{2}(G + G^T)) \le 2$ (by Weyl's inequality) and $\nu_-(\tfrac{1}{2}(G + G^T)|_{e^\perp}) = \nu_+(\tfrac{1}{2}(C + C^T)|_{e^\perp}) = 2$, forcing $\nu_-(\tfrac{1}{2}(G + G^T)) = 2$. Every solution $z$ of $\mathrm{LCP}(G, -\mathbf{1})$ is nonzero and normalizes to a symmetric Nash equilibrium $x = z / (\mathbf{1}^T z) \in \Delta_N$; conversely, any symmetric Nash equilibrium $(x, x)$ yields $m = \min_i (Gx)_i \ge 1$ and $z = x / m$ solving $\mathrm{LCP}(G, -\mathbf{1})$. This proves PPAD-hardness for entrywise-positive $G$ with $q = -\mathbf{1}$.
+
+For PPAD membership, when $G_{ij} \ge 1$ and $q = -\mathbf{1}$, no coordinate of a solution $z$ of $\mathrm{AVI}([0, 2]^N, G, -\mathbf{1})$ can equal $2$ (as $(Gz - \mathbf{1})_i \ge 1 > 0$), so solutions coincide with $\mathrm{LCP}(G, -\mathbf{1})$. More generally, under the promise that $G \in \mathbb{Q}^{N \times N}$ is strictly copositive, let $q \in \mathbb{Q}^N$ be arbitrary and let $\Delta \in \mathbb{Z}_{\ge 1}$ be a common positive denominator clearing all entries of $S = \tfrac{1}{2}(G + G^T)$ to an integer matrix $B = \Delta S$ with $W = \max(1, \max_{ij} |B_{ij}|)$. By the face-stationarity Cramer bound (9.1) (proved independently below in Section 9) applied to a minimizer of $p^T B p > 0$ on $\Delta_N$, $\min_{p \in \Delta_N} p^T B p \ge 1 / ((N + 1)! W^{N+1})$, so the explicit polynomial-bit computable rational $m_G := 1 / (\Delta (N + 1)! W^{N+1}) > 0$ satisfies $y^T G y = y^T S y \ge m_G \|y\|_1^2$ for all $y \ge 0$ (without needing to compute the minimum). Taking $R_{\mathrm{box}} > \|q\|_\infty / m_G$ of polynomial bit-length, testing $y = 0$ in $\mathrm{AVI}([0, R_{\mathrm{box}}]^N, G, q)$ yields $m_G \|z\|_1^2 \le z^T G z \le -q^T z \le \|q\|_\infty \|z\|_1$; whether $z = 0$ (trivially satisfying $\|z\|_1 = 0 < R_{\mathrm{box}}$) or $z \ne 0$ (dividing by $\|z\|_1 > 0$), we obtain $\|z\|_\infty \le \|z\|_1 \le \|q\|_\infty / m_G < R_{\mathrm{box}}$. All upper bounds $z_i \le R_{\mathrm{box}}$ are strictly inactive, so solutions of $\mathrm{AVI}([0, R_{\mathrm{box}}]^N, G, q)$ coincide with solutions of $\mathrm{LCP}(G, q)$, placing strictly copositive rational LCP in PPAD via Theorem~\ref{thm:cube-lift} (and Linear-FIXP = PPAD \cite[Theorem~11]{EY07} and~\cite{EY10}). \qed
+
+
+
+\section{Game-Theoretic and Scalar-Feedback Equilibrium Applications}\label{sec:apps}
+
+
+We now prove Theorem 1.4 directly from Proposition 2.1 and Theorems 1.1 and 1.2.
+
+\begin{corollary}[Strongly Polynomial Bilinear and Rank-One Bimatrix Games]\label{cor:bilinear}
+Let $X \subset \mathbb{R}^m$ and $Y \subset \mathbb{R}^n$ be nonempty compact polyhedra with affine direction basis matrices $R_X, R_Y$. Consider a two-player bilinear game where player 1 chooses $x \in X$ maximizing $x^T A y + c^T x$ (plus any terms independent of $x$) and player 2 chooses $y \in Y$ maximizing $x^T B y + d^T y$ (plus any terms independent of $y$). If $\operatorname{rank}(R_X^T(A + B) R_Y) \le 1$, then an exact Nash equilibrium $(x, y) \in X \times Y$ can be computed in deterministic strongly polynomial time over arbitrary real data, with polynomial intermediate bit-lengths on rational data. In particular, this holds for every bimatrix game $(A, B)$ on $\Delta_m \times \Delta_n$ of rank at most one after subtracting nonstrategic terms ($A + B = u v^T + \alpha \mathbf{1}_n^T + \mathbf{1}_m \beta^T$, including all rank-one bimatrix games $\operatorname{rank}(A + B) \le 1$), and for any zero-sum bilinear game plus a single separable side payment $(a^T x + \alpha)(b^T y + \beta)$.
+\end{corollary}
+
+\begin{proof}
+Set $P = X \times Y$, $q = (-c, -d)$, and $G = \begin{pmatrix} 0 & -A \\ -B^T & 0 \end{pmatrix}$. A profile $(x, y) \in P$ solves $\mathrm{AVI}(P, G, q)$ if and only if $(-Ay - c)^T(x' - x) + (-B^T x - d)^T(y' - y) \ge 0$ for all $(x', y') \in X \times Y$; setting $y' = y$ and then $x' = x$ shows this holds if and only if $(x, y)$ is an exact Nash equilibrium. Writing $R = \operatorname{diag}(R_X, R_Y)$ for the affine direction basis of $X \times Y$, the compressed symmetric part is
+\[
+ \bar{S} = \frac{1}{2} R^T(G + G^T) R = -\frac{1}{2} \begin{pmatrix} 0 & R_X^T(A + B) R_Y \\ (R_X^T(A + B) R_Y)^T & 0 \end{pmatrix}.
+\]
+Because $\operatorname{rank}(R_X^T(A + B) R_Y) \le 1$, we can write $R_X^T(A + B) R_Y = \bar{u} \bar{v}^T$ (with $\bar{u} = 0$ if rank is zero), so for every $(\bar{\xi}, \bar{\eta})$,
+\[
+ (\bar{\xi}, \bar{\eta})^T \bar{S} (\bar{\xi}, \bar{\eta}) = -(\bar{\xi}^T \bar{u})(\bar{v}^T \bar{\eta}) = \frac{1}{4}(\bar{\xi}^T \bar{u} - \bar{v}^T \bar{\eta})^2 - \frac{1}{4}(\bar{\xi}^T \bar{u} + \bar{v}^T \bar{\eta})^2.
+\]
+Thus $\nu_-(\bar{S}) \le 1$ (no explicit rank-one factorization need be supplied). On $\Delta_m \times \Delta_n$, any $\alpha \mathbf{1}_n^T + \mathbf{1}_m \beta^T$ vanishes identically in $R_X^T(A + B) R_Y$. Theorem 1.1(1) yields an exact Nash equilibrium in deterministic strongly polynomial time.
+\end{proof}
+
+\emph{Remark.} Corollary 7.1 upgrades the weakly polynomial rational binary-search algorithm of \cite{AGMS11} and \cite{AGMSvS21} to a deterministic strongly polynomial algorithm valid over arbitrary real payoffs and arbitrary compact polyhedral strategy spaces.
+
+\begin{corollary}[Strongly Polynomial Symmetric Nash Equilibria with One Positive Direction]\label{cor:symnash}
+Let $(C, C^T)$ be a symmetric bimatrix game with $C \in \mathbb{R}^{m \times m}$ such that $\tfrac{1}{2}(C + C^T)$ restricted to $e^\perp = \{\xi \in \mathbb{R}^m : \mathbf{1}_m^T \xi = 0\}$ has at most one positive eigenvalue. Then an exact symmetric Nash equilibrium $(x, x) \in \Delta_m \times \Delta_m$ can be computed in deterministic strongly polynomial time over arbitrary real payoffs. If in addition $C = C^T$ (a doubly symmetric partnership game), the algorithm returns a symmetric Nash equilibrium $(x_*, x_*)$ where $x_* \in \Delta_m$ is a certified relative local maximizer of $x \mapsto x^T C x$ over $\Delta_m$ (the common payoff at $(x, x)$), together with an explicit field-valued radius $\rho > 0$ of local optimality.
+\end{corollary}
+
+\begin{proof}
+On $P = \Delta_m$ with $G = -C$ and $q = 0$, $\mathrm{AVI}(\Delta_m, -C, 0)$ is precisely $x^T C x \ge (x')^T C x$ for all $x' \in \Delta_m$. Since $\bar{S} = -\tfrac{1}{2} R^T(C + C^T) R$ has $\nu_-(\bar{S}) = \nu_+(\tfrac{1}{2}(C + C^T)|_{e^\perp}) \le 1$, Theorem 1.1(1) applies directly; when $C = C^T$, Theorem 1.2 applied to minimizing $-\tfrac{1}{2} x^T C x$ on $\Delta_m$ returns a certified relative local maximizer of $x \mapsto x^T C x$ over $\Delta_m$ (scaling by $2$ leaves local maximizers and the certified radius unchanged) with explicit field radius $\rho > 0$.
+\end{proof}
+
+\begin{corollary}[Monotone Affine Variational Inequalities with Arbitrary Scalar Linear Feedback]\label{cor:feedback}
+Let $P = \{x \in \mathbb{R}^d : Ax \le b\}$ be nonempty and compact, let $M \in \mathbb{R}^{d \times d}$ satisfy $R^T(M + M^T)R \succeq 0$ for a basis matrix $R$ of $V = \operatorname{dir}(\operatorname{aff} P)$, and let $q, u, w \in \mathbb{R}^d$ be arbitrary real vectors. Then the coupled equilibrium problem $x \in P$, $(Mx + q + u(w^T x))^T(y - x) \ge 0$ for all $y \in P$, is solvable in deterministic strongly polynomial time over arbitrary reals.
+\end{corollary}
+
+\begin{proof}
+Immediate from Proposition 2.1 and Theorem 1.1(1) applied to $G = M + u w^T$.
+\end{proof}
+
+
+
+\section{Sharp Two-Direction PPAD-Completeness: Sparsity-Two Bimatrix, Sparsity-Four Symmetric, and Unit-Cube Lifting}\label{sec:ppad-barriers}
+
+
+We now prove Parts 1, 2, and 4 of Theorem 1.5, establishing tight complexity jumps immediately at two negative directions across bimatrix games, symmetric games, and compact/unit-cube affine variational inequalities.
+
+
+\subsection{Proof of Theorem 1.5(1) (Sparsity-Two and Rank-Two Bimatrix PPAD-Completeness)}\label{subsec:thm15-1}
+
+
+Membership in PPAD follows from Theorem~\ref{thm:cube-lift} below (and classically from \cite{EY10}). For PPAD-hardness, we reduce from \textbf{2D-Linear-FIXP}, which is PPAD-hard by Mehta \cite[Theorem 14]{Meh14}.
+
+\textbf{Step 1 (Canonical bounded circuit with nonnegative input clipping).} Let $\mathcal{C}$ be a 2D-Linear-FIXP arithmetic circuit computing a continuous piecewise-linear map $F : [0, 1]^2 \to [0, 1]^2$ using gates from $\{+, \times \zeta, \max\}$ ($\zeta \in \mathbb{Q}$) in an acyclic DAG of binary encoding size $L_{\mathcal{C}}$. Following \cite[Section 4.1, Lemma 17]{Meh14}:
+\begin{enumerate}
+\item For arbitrary nonnegative parameters $t = (t_1, t_2) \in \mathbb{R}_{\ge 0}^2$, prepend input-clipping gates
+\[
+    z_1 = \max(0, 1 - t_1), \qquad z_2 = \max(0, 1 - t_2), \qquad z_3 = 1 - z_1, \qquad z_4 = 1 - z_2,
+\]
+so that $z_1, z_2 \in [0, 1]$ and $(z_3, z_4) = (\min(1, t_1), \min(1, t_2)) \in [0, 1]^2$.
+\item Feed $(z_3, z_4)$ into $\mathcal{C}$, rewrite every binary maximum $\max(a, b)$ as $\max(0, b - a) + a$, and decompose output clipping $z_{\mathrm{out}_a} = 1 - \max(0, 1 - \max(0, o_a))$ ($a = 1, 2$) into four elementary gates ($p_a = \max(0, o_a)$, $q_a = 1 - p_a$, $r_a = \max(0, q_a)$, $z_{\mathrm{out}_a} = 1 - r_a$) so that the two distinct output gates $z_{\mathrm{out}_1}, z_{\mathrm{out}_2}$ always lie in $[0, 1]$ and agree with $F(t)$ whenever $t \in [0, 1]^2$.
+\end{enumerate}
+
+Order all gates topologically as $z_1, \dots, z_M$, with $z_1, z_2$ the two input-clipping max gates and $\mathrm{out}_1, \mathrm{out}_2 \in \{3, \dots, M\}$ distinct. Every gate $r \in \{3, \dots, M\}$ is either a \textbf{linear gate} $z_r = \alpha_r z_{i(r)} + \beta_r z_{j(r)} + \gamma_r$ ($i(r), j(r) < r$, $\alpha_r, \beta_r, \gamma_r \in \mathbb{Q}$; unary linear gates such as $z_3 = 1 - z_1$, $z_4 = 1 - z_2$, scalar multiplication $\times \zeta$, $q_a = 1 - p_a$, and $z_{\mathrm{out}_a} = 1 - r_a$ are subsumed with $\beta_r = 0$) or an \textbf{interior max gate} $z_r = \max(0, z_{i(r)})$ ($i(r) < r$). Choose a polynomial-bit \textbf{integer} $B_0 \ge 1$ such that
+\[
+ |\alpha_r| + |\beta_r| + |\gamma_r| \le B_0 \qquad \text{for every linear gate } r
+\]
+(controlling repeated inputs $i(r) = j(r)$ as well as distinct inputs). Because $(z_3, z_4) \in [0, 1]^2$ for all $t \in \mathbb{R}_{\ge 0}^2$, induction along the DAG shows that the exact evaluation $z^*(t)$ satisfies $|z_r^*(t)| \le R_{\mathrm{dag}} := (2 B_0)^M$ for every $r \in \{3, \dots, M\}$ and all $t \in \mathbb{R}_{\ge 0}^2$ (indeed $|z_r| \le |\alpha_r| |z_{i(r)}| + |\beta_r| |z_{j(r)}| + |\gamma_r| \le B_0 \max(1, |z_{i(r)}|, |z_{j(r)}|) \le (2 B_0) \max(1, |z_{i(r)}|, |z_{j(r)}|)$), while $z_1^*(t), z_2^*(t), z_{\mathrm{out}_1}^*(t), z_{\mathrm{out}_2}^*(t) \in [0, 1]$. Note $B_0, R_{\mathrm{dag}}$ are integers of bit-length $\operatorname{poly}(L_{\mathcal{C}})$.
+
+\textbf{Step 2 (Shifted simplex coordinates and triangular parametric LP).} Define shifted variables $u_r = z_r$ for $r \in \{1, 2, \mathrm{out}_1, \mathrm{out}_2\}$ and $u_r = z_r + R_{\mathrm{dag}}$ otherwise. For every $t \in \mathbb{R}_{\ge 0}^2$, $u_r^*(t) \ge 0$ for all $r$ and $\sum_{r=1}^M u_r^*(t) \le 4 + 2 M R_{\mathrm{dag}}$. Put $S_{\mathrm{dag}} := 2 M R_{\mathrm{dag}} + 5$ and parameterize $u \in \mathbb{R}_{\ge 0}^M$ with $\sum_{r=1}^M u_r \le S_{\mathrm{dag}}$ by $x = (x_0, x_1, \dots, x_M) \in \Delta_{M+1}$ via $u_r = S_{\mathrm{dag}} x_r$ ($1 \le r \le M$) and $x_0 = 1 - \sum_{r=1}^M x_r$. Then $u^*(t)$ corresponds to $x^*(t) \in \Delta_{M+1}$ with $x_0^*(t) > 0$ for all $t \in \mathbb{R}_{\ge 0}^2$.
+
+For fixed $t = (t_1, t_2) \in \mathbb{R}_{\ge 0}^2$, define the parametric linear program $\mathrm{LP}_t$ minimizing $\sum_{r=1}^M c_r z_r(x)$ over $x \in \Delta_{M+1}$ subject to the $k = 2M$ linear inequalities $h_j(x) \le b_j(t)$ ($j = 1, \dots, k$):
+\begin{itemize}
+\item For each input-clipping max gate $r \in \{1, 2\}$: $-z_r \le 0$ and $1 - z_r \le t_r$; denote the index of $1 - z_r \le t_r$ by $j_{\mathrm{clip}, r}$.
+\item For each interior max gate $r$: $-z_r \le 0$ and $z_{i(r)} - z_r \le 0$.
+\item For each linear gate $r$: $z_r - \alpha_r z_{i(r)} - \beta_r z_{j(r)} - \gamma_r \le 0$ and its negation $-z_r + \alpha_r z_{i(r)} + \beta_r z_{j(r)} + \gamma_r \le\nolinebreak 0$.
+\end{itemize}
+
+Using $\sum_{i=0}^M x_i = 1$, express each $h_j(x) = \sum_{i=0}^M H_{i, j} x_i$ homogeneously independent of $t$, while $b_j(t) = t_a$ for $j = j_{\mathrm{clip}, a}$ ($a = 1, 2$) and $b_j(t) = 0$ for all other $j$. Set lexicographic integer weights $c_r = (6 B_0)^{M - r}$ if $r$ is a max gate (including $r = 1, 2$) and $c_r = 0$ if $r$ is a linear gate.
+
+\textbf{Step 3 (Explicit optimal dual, uniqueness, and uniform $\ell_1$ bound).} Fix $t \in \mathbb{R}_{\ge 0}^2$. At $z^*(t)$, select for each max gate $r$ one tight inequality (for $r \in \{1, 2\}$, pick $1 - z_r \le t_r$ if $1 - t_r > 0$ and $-z_r \le 0$ otherwise; for an interior max gate $r$, pick $z_{i(r)} - z_r \le 0$ if $z_{i(r)}^*(t) > 0$ and $-z_r \le 0$ otherwise). Construct a dual multiplier vector $\lambda^*(t) \in \mathbb{R}_{\ge 0}^k$ with at most one possibly nonzero multiplier $\eta^*_r \ge 0$ per gate $r$ by backward induction from $r = M$ down to $r = 1$ so that the Lagrangian
+\[
+ L_t(z, \lambda) = \sum_{r=1}^M c_r z_r + \sum_{j=1}^k \lambda_j\bigl(h_j(z) - b_j(t)\bigr)
+\]
+has identically zero gradient with respect to $z \in \mathbb{R}^M$ at $\lambda = \lambda^*(t)$. At step $r$, let $\mu_r$ be the sum of the coefficients of $z_r$ in the already-assigned inequalities of gates $s > r$ weighted by $\eta^*_s$. Assuming inductively $0 \le \eta^*_s \le 2(6 B_0)^{M - s}$ for all $s > r$, each gate $s > r$ involves $z_r$ with total coefficient magnitude at most $|\alpha_s| + |\beta_s| \le B_0$ (for linear gates) or $1 \le B_0$ (for max gates), giving
+\[
+ |\mu_r| \le \sum_{s = r+1}^M B_0 \cdot 2(6 B_0)^{M - s} = 2 B_0 \frac{(6 B_0)^{M - r} - 1}{6 B_0 - 1} < \frac{2 B_0}{6 B_0 - 1}(6 B_0)^{M - r} \le \frac{2}{5}(6 B_0)^{M - r} < \frac{1}{2}(6 B_0)^{M - r}.
+\]
+\begin{itemize}
+\item If $r$ is a max gate, its selected tight inequality has coefficient $-1$ on $z_r$. Setting its multiplier to $\eta^*_r = c_r + \mu_r$ (and $0$ on the other inequality) cancels the $z_r$-derivative and satisfies $\eta^*_r \in (\tfrac{1}{2}(6 B_0)^{M - r}, \tfrac{3}{2}(6 B_0)^{M - r}) \subset (0, 2(6 B_0)^{M - r}]$.
+\item If $r$ is a linear gate, $c_r = 0$. If $\mu_r = 0$, set both multipliers of gate $r$ to $0$ ($\eta^*_r = 0$); if $\mu_r \ne 0$, place $\eta^*_r = |\mu_r| \le \tfrac{1}{2}(6 B_0)^{M - r}$ on the inequality with coefficient $-\operatorname{sgn}(\mu_r)$ on $z_r$ and $0$ on the opposite inequality, canceling the $z_r$-derivative.
+\end{itemize}
+
+Because $\nabla_z L_t(\cdot, \lambda^*(t)) \equiv 0$ on $\mathbb{R}^M$ and every inequality with positive multiplier is tight at $z^*(t)$, for all $z \in \mathbb{R}^M$,
+\[
+ c^T z^*(t) = L_t(z^*(t), \lambda^*(t)) = L_t(z, \lambda^*(t)) = c^T z + \sum_{j=1}^k \lambda^*_j(t)\bigl(h_j(z) - b_j(t)\bigr). \tag{8.1}
+\]
+If $z$ is feasible for $\mathrm{LP}_t$ and $c^T z \le c^T z^*(t)$, then (8.1) forces $\lambda^*_j(t)(h_j(z) - b_j(t)) = 0$ for all $j$. Feasibility fixes every linear gate $z_r$, and strict positivity $\eta^*_r > 0$ on the selected tight inequality fixes every max gate $z_r$ by forward induction on $r = 1, \dots, M$ (checking $z_{i(r)}^*(t) > 0$, $= 0$, and $< 0$). Hence $z^*(t)$ is the \textbf{unique} optimal solution of $\mathrm{LP}_t$, and
+\[
+ \|\lambda^*(t)\|_1 = \sum_{r=1}^M \eta^*_r \le \sum_{r=1}^M 2(6 B_0)^{M - r} \le 3(6 B_0)^M =: \Lambda_{\max} \qquad (\forall t \in \mathbb{R}_{\ge 0}^2).
+\]
+
+\textbf{Step 4 (The sparsity-two bimatrix game and exact decoding).} Set $P_0 := 4(6 B_0)^M > \Lambda_{\max}$ (integer of polynomial bit-length). Define the $(M + 1) \times (k + 1)$ bimatrix game $(A, B)$ with rows $i \in \{0, 1, \dots, M\}$ and columns $j \in \{0, 1, \dots, k\}$ by writing $\tilde{c}^T x = \sum_{r=1}^M c_r z_r(x)$ and setting
+\[
+ A_{i, 0} = -\tilde{c}_i, \qquad A_{i, j} = -\tilde{c}_i - P_0 H_{i, j} \quad (1 \le j \le k), \qquad B = -A + E,
+\]
+where the perturbation matrix $E$ has \textbf{exactly two nonzero entries}:
+\[
+ E_{i, j} = \begin{cases} -P_0 S_{\mathrm{dag}} & \text{if } (i, j) \in \{(\mathrm{out}_1, j_{\mathrm{clip}, 1}),\, (\mathrm{out}_2, j_{\mathrm{clip}, 2})\}, \\ 0 & \text{otherwise.} \end{cases}
+\]
+Because $\mathrm{out}_1 \ne \mathrm{out}_2$ and $j_{\mathrm{clip}, 1} \ne j_{\mathrm{clip}, 2}$ are all nonzero indices, $A + B = E$ has $\lvert\operatorname{supp}(A + B)\rvert = 2$, $\operatorname{rank}(A + B) = 2$, and zero row $0$ and column $0$. (This exact-penalty simplex encoding is related to Kriebel \cite[Lemmas 5 and 6]{Kri26} in the one-dimensional setting.)
+
+Let $(x, y) \in \Delta_{M+1} \times \Delta_{k+1}$ be any Nash equilibrium of $(A, B)$. Put $z = z(x)$, $t_a = S_{\mathrm{dag}} x_{\mathrm{out}_a} = z_{\mathrm{out}_a} \ge 0$ ($a = 1, 2$), $t = (t_1, t_2) \in \mathbb{R}_{\ge 0}^2$, and $\lambda_j = P_0 y_j \ge 0$ ($1 \le j \le k$), so $\sum_{j=1}^k \lambda_j = P_0(1 - y_0) \le P_0$. Direct expansion gives:
+\begin{itemize}
+\item $(x')^T A y = -c^T z(x') - \sum_{j=1}^k \lambda_j h_j(z(x')) = -L_t(z(x'), \lambda) - \sum_{j=1}^k \lambda_j b_j(t)$ for all $x' \in \Delta_{M+1}$. Since $x^*(t) \in \Delta_{M+1}$ is feasible for $\mathrm{LP}_t$, row best response yields
+\[
+   L_t(z, \lambda) \le L_t(z^*(t), \lambda) \le c^T z^*(t). \tag{8.2}
+\]
+\item $x^T B e_0 = c^T z$ and $x^T B e_j = c^T z + P_0(h_j(z) - b_j(t))$ for all $1 \le j \le k$, because at $j = j_{\mathrm{clip}, a}$ the entry $E_{\mathrm{out}_a, j_{\mathrm{clip}, a}} = -P_0 S_{\mathrm{dag}}$ contributes $-P_0 S_{\mathrm{dag}} x_{\mathrm{out}_a} = -P_0 t_a = -P_0 b_{j_{\mathrm{clip}, a}}(t)$.
+\end{itemize}
+
+Set $v := \max\bigl(0, \max_{1 \le j \le k} (h_j(z) - b_j(t))\bigr) \ge 0$. If $v > 0$, then column $0$ has strictly smaller payoff than any column attaining $v$, so column best response forces $y_0 = 0$, $\sum_{j=1}^k \lambda_j = P_0$, and $h_j(z) - b_j(t) = v$ whenever $\lambda_j > 0$, giving $L_t(z, \lambda) = c^T z + P_0 v$. On the other hand, (8.1) and $h_j(z) - b_j(t) \le v$ yield $c^T z^*(t) \le c^T z + \|\lambda^*(t)\|_1 v \le c^T z + \Lambda_{\max} v$. Combining with (8.2) gives $(P_0 - \Lambda_{\max}) v \le 0$, contradicting $P_0 > \Lambda_{\max}$ and $v > 0$.
+
+Therefore $v = 0$, so $z$ is feasible for $\mathrm{LP}_t$. Column best response now gives $h_j(z) - b_j(t) = 0$ whenever $\lambda_j > 0$, so $L_t(z, \lambda) = c^T z \le c^T z^*(t)$ by (8.2). Uniqueness of the optimum of $\mathrm{LP}_t$ (Step 3) forces $z = z^*(t)$, whence $t_a = z_{\mathrm{out}_a} = z^*_{\mathrm{out}_a}(t) \in [0, 1]$ ($a = 1, 2$), so $t \in [0, 1]^2$ and $t = F(t)$ is an exact fixed point of $F$. Finally, in the VI representation of Corollary 7.1, the tangent vectors $\xi_a = e_{\mathrm{out}_a} - e_0 \in T\Delta_{M+1}$ and $\eta_a = e_{j_{\mathrm{clip}, a}} - e_0 \in T\Delta_{k+1}$ ($a = 1, 2$) pull $E$ back to $-P_0 S_{\mathrm{dag}} I_2$ (as row $0$ and column $0$ of $E$ vanish), giving $\nu_-(\bar{S}) = \nu_+(\bar{S}) = 2$. This proves Theorem 1.5(1). \qed
+
+
+\subsection{Proof of Theorem 1.5(2) (Sparsity-Four Symmetric Nash PPAD-Completeness)}\label{subsec:thm15-2}
+
+
+\begin{proof}
+Membership in PPAD follows from Theorem~\ref{thm:cube-lift}. For hardness, take a sparsity-two bimatrix game $(A, B) \in \mathbb{Q}^{m \times n} \times \mathbb{Q}^{m \times n}$ from Section 8.1 whose sum $A + B = E$ has two nonzero entries $-P_0 S_{\mathrm{dag}}$ in distinct nonzero rows and columns. Let $U := 1 + \max(\max_{ij} |A_{ij}|, \max_{ij} |B_{ij}|)$ and $R_{\mathrm{rps}} := 10 U$ (polynomial bit-length). Form the $(m + n + 1) \times (m + n + 1)$ symmetric game $(C, C^T)$ partitioned into three blocks of sizes $m$, $n$, and $1$:
+\[
+ C = \begin{pmatrix} 0 & A + R_{\mathrm{rps}} \mathbf{1}_m \mathbf{1}_n^T & -R_{\mathrm{rps}} \mathbf{1}_m \\ B^T - R_{\mathrm{rps}} \mathbf{1}_n \mathbf{1}_m^T & 0 & R_{\mathrm{rps}} \mathbf{1}_n \\ R_{\mathrm{rps}} \mathbf{1}_m^T & -R_{\mathrm{rps}} \mathbf{1}_n^T & 0 \end{pmatrix}.
+\]
+Because the $\pm R_{\mathrm{rps}}$ interaction matrix is skew-symmetric,
+\[
+ C + C^T = \begin{pmatrix} 0 & A + B & 0 \\ (A + B)^T & 0 & 0 \\ 0 & 0 & 0 \end{pmatrix},
+\]
+which has zero diagonal, $\lvert\operatorname{supp}(C + C^T)\rvert = 2\lvert\operatorname{supp}(A + B)\rvert = 4$, and nonzero eigenvalues $+P_0 S_{\mathrm{dag}}, +P_0 S_{\mathrm{dag}}, -P_0 S_{\mathrm{dag}}, -P_0 S_{\mathrm{dag}}$. Because the dummy coordinate (index $m + n + 1$) lies in $\ker(C + C^T)$, subtracting the dummy basis vector from each of the four support basis vectors yields four vectors in $e^\perp$ on whose span $\tfrac{1}{2}(C + C^T)$ restricts to the exact same $4 \times 4$ nondegenerate block; hence $\nu_+(\tfrac{1}{2}(C + C^T)) = \nu_+(\tfrac{1}{2}(C + C^T)|_{e^\perp}) = 2$.
+
+Let $(z, z)$ be any symmetric Nash equilibrium of $(C, C^T)$, and write $z = (p_1 x, p_2 y, p_3) \in \Delta_{m+n+1}$ with $p_1, p_2, p_3 \ge 0$, $p_1 + p_2 + p_3 = 1$, $x \in \Delta_m$, and $y \in \Delta_n$ (choosing $x$ or $y$ arbitrarily if $p_1 = 0$ or $p_2 = 0$). The block payoffs are
+\[
+ (Cz)_{1, i} = p_2 (Ay)_i + R_{\mathrm{rps}}(p_2 - p_3), \qquad (Cz)_{2, j} = p_1 (B^T x)_j + R_{\mathrm{rps}}(p_3 - p_1), \qquad (Cz)_3 = R_{\mathrm{rps}}(p_1 - p_2),
+\]
+with $|(Cz)_{1, i} - R_{\mathrm{rps}}(p_2 - p_3)| \le p_2 U$ and $|(Cz)_{2, j} - R_{\mathrm{rps}}(p_3 - p_1)| \le p_1 U$. We verify $p_1, p_2, p_3 > 0$:
+\begin{itemize}
+\item If $p_3 = 0$ ($p_1 + p_2 = 1$): $p_1 = 1 \implies (Cz)_3 = R_{\mathrm{rps}} > 0 = (Cz)_{1, i}$; $p_2 = 1 \implies (Cz)_{1, i} \ge 9U > 0 = (Cz)_{2, j}$; $p_1, p_2 > 0 \implies (Cz)_{1, i} \ge 9U p_2 > 0 > -9U p_1 \ge (Cz)_{2, j}$, contradicting $p_2 > 0$.
+\item If $p_2 = 0$ ($p_1 + p_3 = 1$): $p_1 = 1 \implies (Cz)_3 = R_{\mathrm{rps}} > 0 = (Cz)_{1, i}$; $p_3 = 1 \implies (Cz)_{2, j} = R_{\mathrm{rps}} > 0 = (Cz)_3$; $p_1, p_3 > 0 \implies (Cz)_3 = R_{\mathrm{rps}} p_1 > 0 > -R_{\mathrm{rps}} p_3 = (Cz)_{1, i}$, contradicting $p_1 > 0$.
+\item If $p_1 = 0$ ($p_2 + p_3 = 1$): $p_2 = 1 \implies (Cz)_{1, i} \ge 9U > 0 = (Cz)_{2, j}$; $p_3 = 1 \implies (Cz)_{2, j} = R_{\mathrm{rps}} > 0 = (Cz)_3$; $p_2, p_3 > 0 \implies (Cz)_{2, j} = R_{\mathrm{rps}} p_3 > 0 > -R_{\mathrm{rps}} p_2 = (Cz)_3$, contradicting $p_3 > 0$.
+\end{itemize}
+
+Since $p_1 > 0$ and $p_2 > 0$, equilibrium optimality within Block 1 forces $x$ to maximize $(x')^T A y$ over $\Delta_m$, and within Block 2 forces $y$ to maximize $x^T B y'$ over $\Delta_n$. Thus $(x, y)$ is an exact Nash equilibrium of $(A, B)$, proving Theorem 1.5(2).
+\end{proof}
+
+
+\subsection{Proof of Theorem 1.5(4) (Exact PPAD Membership and Unit-Cube Lifting)}\label{subsec:thm15-4}
+
+
+\begin{theorem}[PPAD Membership and Ambient-Inertia-Preserving Cube Lifting]\label{thm:cube-lift}
+For any nonempty compact rational polyhedron $P = \{x \in \mathbb{R}^d : Ax \le b\}$ and rational $G \in \mathbb{Q}^{d \times d}$, $q \in \mathbb{Q}^d$, computing an exact solution of $\mathrm{AVI}(P, G, q)$ reduces in polynomial time to an affine variational inequality on the unit cube $[0, 1]^{d+m}$ whose operator $\widehat{G}$ has the exact same ambient negative inertia of its symmetric part and exact same symmetric-part nonzero support (in the original block) as $G$. In particular, every compact rational affine variational inequality lies in PPAD, and $\mathrm{AVI}([0, 1]^N, G, q)$ is PPAD-complete at $\nu_-(\tfrac{1}{2}(G + G^T)) = 2$ and $\lvert\operatorname{supp}(G + G^T)\rvert = 4$ (with zero diagonal).
+\end{theorem}
+
+\begin{proof}
+Clear denominators so $A \in \mathbb{Z}^{m \times d}$, $b \in \mathbb{Z}^m$ with polynomial bit-length, and let $W = \max(1, \max_{ij} |A_{ij}|, \max_i |b_i|)$. Every vertex of the nonempty compact polyhedron $P$ solves an invertible $d \times d$ subsystem of $Ax = b$, so Cramer's rule gives $P \subseteq X := [-B_X, B_X]^d$ where $B_X := d! W^d$.
+
+Let $\|G\|_{\infty \to \infty} = \max_i \sum_j |G_{ij}|$ denote the induced $\ell_\infty$ operator norm, and put $K := \|G\|_{\infty \to \infty} B_X + \|q\|_\infty$, so $\|Gx + q\|_\infty \le K$ for every $x \in X$. The linear program $\min_{y \in P} (Gx + q)^T y$ attains a finite minimum at a point $y^*(x) \in P$, and by strong LP duality and Carath\'{e}odory's theorem applied to the cone generated by the \textbf{active} row normals $\{a_j : (A y^*(x))_j = b_j\}$ in $\mathbb{R}^d$, there exists a basic optimal dual vector $\lambda^*(x) \in \mathbb{R}_{\ge 0}^m$ satisfying $A^T \lambda^*(x) = -(Gx + q)$, complementary slackness $(\lambda^*(x))^T(b - A y^*(x)) = 0$, and supported on $r \le d$ linearly independent active rows of $A$. When $r = 0$, $\lambda^*(x) = 0$ trivially satisfies the bound below; when $r \ge 1$, extracting an invertible $r \times r$ row submatrix $U$ of $A_{\operatorname{supp}(\lambda^*)}^T$ and applying Cramer's rule gives
+\[
+ \|\lambda^*(x)\|_\infty \le r! W^{r - 1} K \le d! W^{d - 1} K =: B_\Lambda \qquad (\forall x \in X).
+\]
+Set $M_{\mathrm{pen}} := 2 B_\Lambda + 1$ (polynomial bit-length), $\mathcal{B} := X \times [0, M_{\mathrm{pen}}]^m \subset \mathbb{R}^{d+m}$, and define the lifted operator on $\mathcal{B}$:
+\[
+ \widetilde{G} = \begin{pmatrix} G & A^T \\ -A & 0 \end{pmatrix}, \qquad \tilde{q} = \begin{pmatrix} q \\ b \end{pmatrix}, \qquad F(x, \lambda) = \widetilde{G}\begin{pmatrix} x \\ \lambda \end{pmatrix} + \tilde{q} = \begin{pmatrix} Gx + q + A^T \lambda \\ b - Ax \end{pmatrix}.
+\]
+Let $(x, \lambda) \in \mathcal{B}$ solve $\mathrm{AVI}(\mathcal{B}, \widetilde{G}, \tilde{q})$:
+\begin{enumerate}
+\item From the $\lambda$-block, $(b - Ax)_j(\lambda'_j - \lambda_j) \ge 0$ for all $\lambda'_j \in [0, M_{\mathrm{pen}}]$ forces $\lambda_j = M_{\mathrm{pen}}$ whenever $(Ax - b)_j > 0$ and $\lambda_j = 0$ whenever $(Ax - b)_j < 0$, so $\lambda^T(Ax - b) = M_{\mathrm{pen}} \sum_{j=1}^m (Ax - b)_j^+$.
+\item Taking $y^* = y^*(x) \in P \subseteq X$ and $\lambda^* = \lambda^*(x)$ as above, testing $x' = y^*$ in the $x$-block gives $(Gx + q + A^T \lambda)^T(y^* - x) \ge 0$. Since $\lambda \ge 0$ and $b - A y^* \ge 0$,
+\[
+    (Gx + q)^T(y^* - x) \ge -\lambda^T A(y^* - x) = \lambda^T(b - A y^*) + \lambda^T(Ax - b) \ge M_{\mathrm{pen}} \sum_{j=1}^m (Ax - b)_j^+.
+\]
+\item Conversely, using $A^T \lambda^* = -(Gx + q)$ and $(\lambda^*)^T(b - A y^*) = 0$,
+\[
+    (Gx + q)^T(y^* - x) = -(\lambda^*)^T A(y^* - x) = (\lambda^*)^T(Ax - b) \le B_\Lambda \sum_{j=1}^m (Ax - b)_j^+.
+\]
+\item Combining items~(2) and~(3) yields $(M_{\mathrm{pen}} - B_\Lambda) \sum_{j=1}^m (Ax - b)_j^+ \le 0$. Since $M_{\mathrm{pen}} - B_\Lambda = B_\Lambda + 1 > 0$, we obtain $Ax \le b$, i.e. $x \in P$.
+\item Item~(1) now yields $\lambda^T(b - Ax) = 0$. For every $y \in P \subseteq X$, the $x$-block gives $(Gx + q)^T(y - x) \ge -\lambda^T A(y - x) = \lambda^T(b - Ay) \ge 0$, so $x$ solves $\mathrm{AVI}(P, G, q)$.
+\end{enumerate}
+
+Affinely rescaling $\mathcal{B} = \prod_{i=1}^{d+m} [L_i, U_i]$ onto $[0, 1]^{d+m}$ via $z = L + D w$ with $D = \operatorname{diag}(U_i - L_i) \succ 0$ produces $\mathrm{AVI}([0, 1]^{d+m}, \widehat{G}, \hat{q})$ where $\widehat{G} = D \widetilde{G} D$ and $\hat{q} = D(\widetilde{G} L + \tilde{q})$. Because $\tfrac{1}{2}(\widetilde{G} + \widetilde{G}^T) = \operatorname{diag}(\tfrac{1}{2}(G + G^T), 0)$ and positive diagonal congruence preserves both exact nonzero support and exact inertia (by Sylvester's law of inertia), $\widehat{G}$ inherits the exact negative inertia and symmetric-part sparsity of $G$.
+
+A point $w \in [0, 1]^{d+m}$ solves $\mathrm{AVI}([0, 1]^{d+m}, \widehat{G}, \hat{q})$ if and only if $w = \Pi_{[0, 1]^{d+m}}(w - (\widehat{G} w + \hat{q}))$, where $\Pi_{[0, 1]^{d+m}}$ is coordinatewise clamping to $[0, 1]$ (indeed, coordinate $i$ is a fixed point of clamping if and only if $(\widehat{G} w + \hat{q})_i \ge 0$ when $w_i = 0$, $(\widehat{G} w + \hat{q})_i \le 0$ when $w_i = 1$, and $(\widehat{G} w + \hat{q})_i = 0$ when $0 < w_i < 1$). This places every compact rational AVI in Linear-FIXP = PPAD \cite[Theorem~11]{EY07} and~\cite{EY10}. Finally, applying this lifting to the sparsity-two bimatrix VI on $P = \Delta_{M+1} \times \Delta_{k+1}$ from Section 8.1 (whose symmetric part $-\tfrac{1}{2} \begin{pmatrix} 0 & E \\ E^T & 0 \end{pmatrix}$ has zero diagonal, ambient and tangent negative index $\nu_- = 2$, and $4$ nonzero entries) establishes PPAD-completeness on $[0, 1]^N$ at $\nu_- = 2$ and symmetric-part sparsity~4.
+\end{proof}
+
+
+
+\section{Sharp Two-Direction NP-Hardness for Local Quadratic Minimization and Boundedness}\label{sec:np-hardness}
+
+\begin{figure}[!tbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\begin{scope}[xshift=0cm]
+  \def\s{0.52}
+  \node[font=\small\bfseries, align=center] at (6*\s, 13.0*\s)
+    {(a) Sparsity-2 Bimatrix \& Sparsity-4 Symmetric\\[-1pt]PPAD-Completeness (\S\ref{subsec:thm15-1}--\ref{subsec:thm15-2}, Zero Diag.)};
+
+  \fill[archNavy!8] (5*\s, 7*\s) rectangle (11*\s, 12*\s);
+  \fill[archNavy!8] (0, 1*\s) rectangle (5*\s, 7*\s);
+  \draw[black!12, step=\s] (0,0) grid (12*\s, 12*\s);
+  \draw[black!40, dotted, line width=0.9pt] (0, 12*\s) -- (12*\s, 0);
+
+  \fill[hardNew] (7*\s, 9*\s) rectangle (8*\s, 10*\s);
+  \fill[hardNew] (9*\s, 7*\s) rectangle (10*\s, 8*\s);
+  \fill[hardNew] (2*\s, 4*\s) rectangle (3*\s, 5*\s);
+  \fill[hardNew] (4*\s, 2*\s) rectangle (5*\s, 3*\s);
+
+  \node[font=\tiny\bfseries, text=white] at (7.5*\s, 9.5*\s) {\scalebox{0.62}{$-P_0 S$}};
+  \node[font=\tiny\bfseries, text=white] at (9.5*\s, 7.5*\s) {\scalebox{0.62}{$-P_0 S$}};
+  \node[font=\tiny\bfseries, text=white] at (2.5*\s, 4.5*\s) {\scalebox{0.62}{$-P_0 S$}};
+  \node[font=\tiny\bfseries, text=white] at (4.5*\s, 2.5*\s) {\scalebox{0.62}{$-P_0 S$}};
+
+  \draw[black, line width=1.0pt] (0,0) rectangle (12*\s, 12*\s);
+  \draw[black, line width=1.0pt] (5*\s, 0) -- (5*\s, 12*\s);
+  \draw[black, line width=1.0pt] (11*\s, 0) -- (11*\s, 12*\s);
+  \draw[black, line width=1.0pt] (0, 7*\s) -- (12*\s, 7*\s);
+  \draw[black, line width=1.0pt] (0, 1*\s) -- (12*\s, 1*\s);
+  \draw[archNavy, line width=1.6pt] (5*\s, 7*\s) rectangle (11*\s, 12*\s);
+
+  \node[font=\tiny\bfseries, text=archNavy] at (8.0*\s, 11.45*\s) {\scalebox{0.90}{$A{+}B{=}E$ ($|\mathrm{supp}|{=}2$)}};
+  \node[font=\scriptsize, text=archNavy] at (2.5*\s, 6.45*\s) {$(A+B)^T$};
+  \node[font=\normalsize, text=black!45] at (1.5*\s, 9.0*\s) {$0$};
+  \node[font=\normalsize, text=black!45] at (9.5*\s, 4.5*\s) {$0$};
+
+  \node[font=\scriptsize, anchor=east] at (-0.08, 11.5*\s) {$0$};
+  \node[font=\scriptsize, anchor=east] at (-0.08, 9.5*\s) {$\mathrm{out}_1$};
+  \node[font=\scriptsize, anchor=east] at (-0.08, 7.5*\s) {$\mathrm{out}_2$};
+  \node[font=\scriptsize, anchor=east] at (-0.08, 6.5*\s) {$0$};
+  \node[font=\scriptsize, anchor=east] at (-0.08, 4.5*\s) {$j_1$};
+  \node[font=\scriptsize, anchor=east] at (-0.08, 2.5*\s) {$j_2$};
+  \node[font=\scriptsize, anchor=east] at (-0.08, 0.5*\s) {$\mathrm{dum}$};
+
+  \node[font=\tiny, anchor=north] at (0.5*\s, -0.08) {$0$};
+  \node[font=\tiny, anchor=north] at (2.5*\s, -0.08) {$\mathrm{out}_1$};
+  \node[font=\tiny, anchor=north] at (4.35*\s, -0.08) {$\mathrm{out}_2$};
+  \node[font=\tiny, anchor=north] at (5.55*\s, -0.08) {$0$};
+  \node[font=\tiny, anchor=north] at (7.5*\s, -0.08) {$j_1$};
+  \node[font=\tiny, anchor=north] at (9.5*\s, -0.08) {$j_2$};
+  \node[font=\tiny, anchor=north] at (11.5*\s, -0.08) {$\mathrm{dum}$};
+
+  \node[font=\scriptsize, align=center] at (6*\s, -0.95)
+    {Symmetric matrix $C+C^T$ (size $m+n+1$)\\Eigenvalues: $\pm P_0 S_{\mathrm{dag}}$ (mult.\ 2) $\Rightarrow \nu_+ = \nu_- = 2$};
+\end{scope}
+
+\begin{scope}[xshift=8.4cm]
+  \def\L{6.24}
+  \node[font=\small\bfseries, align=center] at (0.5*\L, \L+0.52)
+    {(b) NP-Hard $\delta < 1/2$ Local-Min Separation\\[-1pt]on $[0,1]^n$ \& $\Delta_{n+1}$ (\S\ref{sec:np-hardness}, $\nu_-(C)=2$)};
+
+  \fill[hardNew!16] (0.66*\L, 0) -- (\L, 0) -- (\L, \L) -- (0, \L) -- (0, 0.66*\L) -- (0.66*\L, 0.66*\L) -- cycle;
+  \fill[spPrior!20] (0,0) rectangle (0.34*\L, 0.34*\L);
+
+  \draw[black, line width=1.0pt] (0,0) rectangle (\L, \L);
+  \draw[spNew, line width=1.2pt] (0,0) rectangle (0.34*\L, 0.34*\L);
+  \draw[black, dashed, line width=1.2pt] (0.5*\L, 0) -- (0.5*\L, 0.5*\L) -- (0, 0.5*\L);
+  \draw[hardNew, line width=1.2pt] (0.66*\L, 0) -- (0.66*\L, 0.66*\L) -- (0, 0.66*\L);
+  \draw[hardNew, line width=2.4pt] (\L, 0) -- (\L, \L) -- (0, \L);
+
+  \draw[->, >=Latex, line width=1.6pt, hardNew] (0.04*\L, 0.025*\L) -- (0.97*\L, 0.575*\L);
+  \node[font=\normalsize, text=spNew] at (0,0) {$\bigstar$};
+  \node[font=\normalsize, text=hardNew] at (\L, 0.59*\L) {$\blacklozenge$};
+
+  \draw[->, >=Latex, line width=1.0pt, spNew] (0.20*\L, 0.45*\L) -- (0.16*\L, 0.36*\L);
+  \draw[->, >=Latex, line width=1.0pt, spNew] (0.45*\L, 0.45*\L) -- (0.37*\L, 0.37*\L);
+  \draw[->, >=Latex, line width=1.0pt, spNew] (0.46*\L, 0.21*\L) -- (0.37*\L, 0.17*\L);
+
+  \node[font=\scriptsize\bfseries, text=hardNew, align=center] at (0.50*\L, 0.84*\L)
+    {YES $\delta$-strip: $\max_i y_i \ge 1-\delta$\\(all local mins on $\max_i x_i = 1$)};
+  \node[font=\scriptsize\bfseries, text=black] at (0.33*\L, 0.58*\L) {Threshold $\max_i y_i = \tfrac{1}{2}$};
+  \node[font=\scriptsize\bfseries, text=spNew, align=center] at (0.17*\L, 0.255*\L) {NO $\delta$-ball\\$\max_i y_i \le \delta$};
+  \node[font=\scriptsize\bfseries, text=hardNew, align=center] at (0.83*\L, 0.20*\L) {YES ray $tp$\\($p^T C p < 0$)};
+  \draw[->, >=Latex, line width=0.8pt, hardNew] (0.83*\L, 0.29*\L) -- (0.79*\L, 0.46*\L);
+
+  \node[font=\scriptsize, anchor=north] at (0, -0.08) {$0$};
+  \node[font=\scriptsize, anchor=north] at (0.34*\L, -0.08) {$\delta$};
+  \node[font=\scriptsize, anchor=north] at (0.50*\L, -0.08) {$\tfrac{1}{2}$};
+  \node[font=\scriptsize, anchor=north] at (0.66*\L, -0.08) {$1-\delta$};
+  \node[font=\scriptsize, anchor=north] at (\L, -0.08) {$1$};
+
+  \node[font=\scriptsize, anchor=east] at (-0.08, 0) {$0$};
+  \node[font=\scriptsize, anchor=east] at (-0.08, 0.34*\L) {$\delta$};
+  \node[font=\scriptsize, anchor=east] at (-0.08, 0.50*\L) {$\tfrac{1}{2}$};
+  \node[font=\scriptsize, anchor=east] at (-0.08, 0.66*\L) {$1-\delta$};
+  \node[font=\scriptsize, anchor=east] at (-0.08, \L) {$1$};
+
+  \node[font=\scriptsize, align=center] at (0.5*\L, -0.95)
+    {Coordinate $x_1$ (slack gap $s \ge 1-\delta$ vs.\ $s \le \delta$ on $\Delta_{n+1}$)\\Unique NO local min $0$ ($\bigstar$) vs.\ YES boundary ($\blacklozenge$)};
+\end{scope}
+\end{tikzpicture}}
+\caption{\textbf{Geometry of the sharp two-direction hardness barriers (Sections~\ref{sec:ppad-barriers} and~\ref{sec:np-hardness}).}
+\textbf{(a)}~Block support of $C+C^T$ in Theorems~1.5(1)--(2): the bimatrix perturbation $A+B=E$ places exactly two nonzeros $-P_0 S_{\mathrm{dag}}$ in distinct nonzero rows and columns, yielding symmetric-part sparsity $4$, zero diagonal, and $\nu_+ = \nu_- = 2$.
+\textbf{(b)}~Radial-contraction $\delta < 1/2$ separation in Theorem~1.6(1): NO instances contract radially to the unique local minimizer $0$ (inside $[0,\delta]^n$), while YES instances admit a negative ray $tp$ forcing every local minimizer onto $\max_i x_i = 1$ (inside $\max_i y_i \ge 1-\delta$).}
+\label{fig:sharpness-anatomy}
+\end{figure}
+
+We conclude by proving Theorem 1.6, matching Theorem 1.2's strongly polynomial local minimization and boundedness algorithm at one negative eigenvalue with sharp intractability barriers at exactly two negative eigenvalues.
+
+\textbf{Proof of Theorem 1.6.} For Part 3 (boundedness on unbounded polyhedra), a homogeneous quadratic $x^T B x$ is bounded below on the nonnegative orthant $\mathbb{R}_{\ge 0}^n$ if and only if $B$ is copositive, which is coNP-complete at exactly two negative eigenvalues by Chen and Xia \cite[Corollary 3, pp. 9--10]{CX26}.
+
+For Parts 1 and 2, start from the polynomial-time Subset Sum reduction of \cite[Lemma 3 and proof of Corollary 3, pp. 9--10]{CX26}, which constructs a rational symmetric matrix $Q - \tau e e^T$ with \textbf{exact} negative index $2$ such that:
+\begin{itemize}
+\item on a YES instance, there exists $p \in \Delta_n$ with $p^T(Q - \tau e e^T) p < 0$;
+\item on a NO instance, $Q - \tau e e^T$ is strictly copositive ($x^T(Q - \tau e e^T) x > 0$ for every nonzero $x \ge 0$).
+\end{itemize}
+
+Scale $Q - \tau e e^T$ by a common positive denominator to an integer $n \times n$ symmetric matrix $B$ of polynomial bit-length, let $W = \max(1, \max_{ij} |B_{ij}|)$, and set
+\[
+ D_0 = (n + 1)! \, (n W)^{n+1}, \qquad \epsilon = \frac{1}{2 D_0}, \qquad C = B + \epsilon I.
+\]
+These data have polynomial binary length. We verify four properties of $C$:
+
+\begin{enumerate}
+\item \textbf{Every nonempty principal submatrix of $C$ is nonsingular.} For any nonempty $S \subseteq [n]$, $\det(B_{SS} + z I)$ is a monic polynomial with integer coefficients. By the rational root theorem, every rational root is an integer; since $0 < \epsilon = 1/(2 D_0) < 1$ is not an integer, $\det(C_{SS}) = \det(B_{SS} + \epsilon I) \ne 0$.
+\item \textbf{Exact negative index $2$ is preserved.} Let $\lambda_1, \dots, \lambda_k$ be the nonzero eigenvalues of the integer matrix $B$. Their product equals $\pm$ the lowest nonzero coefficient of the characteristic polynomial of $B$, a nonzero integer, so $\prod_{j=1}^k |\lambda_j| \ge 1$. Since $|\lambda_j| \le \|B\|_{\infty \to \infty} \le n W$ for every $j$, each nonzero eigenvalue satisfies $|\lambda_j| \ge (n W)^{-(k-1)} \ge (n W)^{-(n-1)} > 1/(2 D_0) = \epsilon$. Adding $+\epsilon I$ therefore shifts zero eigenvalues to $+\epsilon > 0$ while preserving the sign of every nonzero eigenvalue, so $\nu_-(C) = \nu_-(B) = 2$.
+\item \textbf{Strict copositivity persists on NO instances.} Clearly $x^T C x = x^T B x + \epsilon \|x\|_2^2 > 0$ for all nonzero $x \ge 0$.
+\item \textbf{Negativity persists on YES instances.} Let $p \in \Delta_n$ minimize $x^T B x$ over $\Delta_n$, with positive support $S = \{i : p_i > 0\}$ and $\lambda = p^T B p < 0$. First-order optimality on the open face $\{x_S > 0,\, \mathbf{1}^T x_S = 1\}$ gives $B_{SS} p_S = \mu \mathbf{1}$ for some multiplier $\mu$; dotting with $p_S$ yields $\mu = p_S^T B_{SS} p_S = \lambda$, so $(p_S, \lambda)$ solves the linear system
+\[
+    B_{SS} z - \mu \mathbf{1} = 0, \qquad \mathbf{1}^T z = 1. \tag{9.1}
+\]
+Even when (9.1) is singular, \textbf{every} solution $(z, \mu)$ of (9.1) has $\mu = \lambda$: by symmetry of $B_{SS}$, $\mu = \mu(\mathbf{1}^T p_S) = p_S^T (\mu \mathbf{1}) = p_S^T B_{SS} z = (B_{SS} p_S)^T z = \lambda(\mathbf{1}^T z) = \lambda$. Selecting a maximal set of linearly independent rows and columns of the $(|S| + 1) \times (|S| + 1)$ integer coefficient matrix of (9.1) (whose entries have magnitude at most $W$) and setting free variables to zero, Cramer's rule yields a solution whose common denominator has magnitude at most $(n + 1)! W^{n+1} \le D_0$. Since $\lambda < 0$, we have $\lambda \le -1/D_0$. Because $\|p\|_2^2 \le \|p\|_1^2 = 1$,
+\[
+    p^T C p = \lambda + \epsilon \|p\|_2^2 \le -\frac{1}{D_0} + \frac{1}{2 D_0} = -\frac{1}{2 D_0} < 0.
+\]
+\end{enumerate}
+
+Now apply the radial-contraction argument (related to \cite[Theorem 2.6]{AZ22}) to two domains:
+
+\textbf{Unit cube $[0, 1]^n$ with $x^T C x$.}
+\begin{itemize}
+\item On a NO instance, $x^T C x > 0$ for all $x \in [0, 1]^n \setminus \{0\}$, so moving radially along $t x$ ($t \downarrow 0$) strictly decreases $(t x)^T C (t x) = t^2 (x^T C x)$. Thus $0$ is the \textbf{unique} local minimizer.
+\item On a YES instance, $0$ is not a local minimizer because $t p \in [0, 1]^n$ satisfies $(t p)^T C (t p) < 0$ for all $t \in (0, 1]$. For any other local minimizer $x \in [0, 1]^n \setminus \{0\}$ with positive support $S = \{i : x_i > 0\}$, we must have $\max_i x_i = 1$: otherwise every $i \in S$ lies in $(0, 1)$ and admits two-sided feasible perturbations, forcing $(Cx)_i = (C_{SS} x_S)_i = 0$ for all $i \in S$, i.e. $C_{SS} x_S = 0$ with $x_S \ne 0$, contradicting Property 1.
+\end{itemize}
+
+Therefore, for any fixed $0 \le \delta < 1/2$, any point $y \in \mathbb{R}^n$ within $\ell_\infty$ distance $\delta$ of any local minimizer satisfies $\max_i y_i \le \delta < 1/2$ on NO instances and $\max_i y_i \ge 1 - \delta > 1/2$ on YES instances, deciding Subset Sum. Both ambient and tangent negative indices on $[0, 1]^n$ equal $\nu_-(C) = 2$.
+
+\textbf{Standard simplex $\Delta_{n+1} = \{(x, s) \ge 0 : \mathbf{1}^T x + s = 1\}$ with $Q_{\mathrm{sim}} = \operatorname{diag}(C, 0)$.}
+The quadratic form is $(x, s)^T Q_{\mathrm{sim}} (x, s) = x^T C x$, equivalent upon eliminating $s = 1 - \mathbf{1}^T x$ to minimizing $x^T C x$ over $\{x \ge 0 : \mathbf{1}^T x \le 1\}$. The ambient negative index of $\operatorname{diag}(C, 0)$ is $\nu_-(C) = 2$, and the tangent-space parameterization $u \mapsto (u, -\mathbf{1}^T u)$ pulls $Q_{\mathrm{sim}}$ back directly to $C$, so the tangent negative index is also exactly $2$.
+\begin{itemize}
+\item On a NO instance, for any $(x, s) \in \Delta_{n+1}$ with $x \ne 0$, moving along $(1 - t)(x, s) + t(0, 1) \in \Delta_{n+1}$ scales the objective by $(1 - t)^2$, strictly decreasing it; hence $(0, 1)$ is the unique local minimizer.
+\item On a YES instance, $(0, 1)$ is not a local minimizer (move along $(t p, 1 - t)$). Any other local minimizer $(x, s)$ with $x \ne 0$ must satisfy $s = 0$: if $s > 0$, then for every $i \in S = \operatorname{supp}(x)$, perturbing $x_i \mapsto x_i \pm \eta$ and $s \mapsto s \mp \eta$ stays in $\Delta_{n+1}$ for small $\eta$, forcing $(Cx)_i = 0$ for all $i \in S$ and hence $C_{SS} x_S = 0$, contradicting Property 1.
+\end{itemize}
+
+Thus any point $(y, r) \in \mathbb{R}^{n+1}$ within $\ell_\infty$ distance $\delta < 1/2$ of any local minimizer satisfies $r \ge 1 - \delta > 1/2$ on NO instances and $r \le \delta < 1/2$ on YES instances, deciding Subset Sum. Because $\|y - x\|_\infty \le \|y - x\|_2$, Euclidean accuracy $\delta$ implies $\ell_\infty$ accuracy $\delta$, establishing Euclidean hardness as well. This proves Part 1. \qed
+
+\begin{proof}[Proof of Part 2 (Uniqueness versus non-isolation)]
+On the simplex $\Delta_{2n+1} = \{(u, v, s) \ge 0 : \mathbf{1}^T(u + v) + s = 1\}$, pull back $x^T C x$ via the surjective linear map $(u, v, s) \mapsto u + v$, defining the homogeneous quadratic $(u + v)^T C (u + v)$. Because the pullback is surjective onto $\mathbb{R}^n$ (both ambiently and on the tangent hyperplane via $(u, 0, -\mathbf{1}^T u)$), both ambient and tangent negative indices remain exactly $2$. On a NO instance of Subset Sum, the slack vertex $(0, 0, 1)$ is the unique local minimizer and is strict (since $(u + v)^T C (u + v) > 0$ whenever $u + v \ne 0$). On a YES instance of Subset Sum, $(0, 0, 1)$ is not a local minimizer, and at every other feasible point $(u, v, s)$ some coordinate $i$ has $u_i + v_i > 0$. If $u_i > 0$, shifting $(u_i, v_i) \mapsto (u_i - \eta, v_i + \eta)$ for $\eta \in [0, u_i]$ (and symmetrically $(u_i + \eta, v_i - \eta)$ for $\eta \in [0, v_i]$ if $v_i > 0$) produces a nontrivial feasible segment inside $\Delta_{2n+1}$ leaving $u + v$ and the objective invariant. If $(u, v, s)$ is a local minimizer, every sufficiently close point on this segment lies in the same minimizing neighborhood with the same objective value and is therefore also a local minimizer; hence no local minimizer is strict or isolated. Thus the promise decision problem whose YES instances have \textbf{no isolated local minimizer} and whose NO instances have a unique strict local minimizer is NP-hard under polynomial-time many-one reductions.
+\end{proof}
+
+\section{Discussion}\label{sec:discussion}
+
+The dichotomies established in Theorems~\ref{thm:avi}--\ref{thm:nphard} draw a single sharp computational boundary between one and two negative directions across polyhedral variational inequalities, local quadratic minimization, unbounded linear complementarity, and two-player games. Three natural open questions remain beyond this boundary.
+
+\needspace{4\baselineskip}
+\medskip\noindent\textbf{Open Question 10.1: Complexity of Total $P$-Matrix Complementarity at Index Two and Above.}\par\nopagebreak\noindent
+Theorem~\ref{thm:lcp} solves the total $P$-matrix linear complementarity problem in deterministic strongly polynomial time whenever $\nu_-(\tfrac{1}{2}(G + G^T)) \le 1$, whereas Theorem~\ref{thm:ppad}(3) establishes PPAD-completeness at $\nu_- = 2$ only for strictly copositive (entrywise-positive) matrices, which need not be $P$-matrices. Does the total $P$-matrix search problem admit a polynomial-time (or strongly polynomial) algorithm already at $\nu_-(\tfrac{1}{2}(G + G^T)) = 2$, or is it intractable within $\mathrm{CLS}$ or $\mathrm{PPAD}$? Resolving even the $\nu_- = 2$ slice would illuminate one of the oldest open problems in total search complexity~\cite{FFGL08}.
+
+\needspace{4\baselineskip}
+\medskip\noindent\textbf{Open Question 10.2: Approximation Thresholds Above Distance $1/2$ for Local Quadratic Minimization.}\par\nopagebreak\noindent
+Theorem~\ref{thm:nphard}(1) proves NP-hardness of approximating any local minimizer of a two-negative-eigenvalue homogeneous quadratic within $\ell_\infty$ or Euclidean distance $\delta < 1/2$ on both $\Delta_{n+1}$ and $[0,1]^n$, while Theorem~\ref{thm:qp} achieves exact computation ($\delta = 0$) at $\nu_- = 1$. On $[0,1]^n$, the midpoint $(\tfrac{1}{2},\dots,\tfrac{1}{2})$ trivially achieves $\ell_\infty$ distance $1/2$ to every feasible point; what is the exact Euclidean approximation threshold $\delta_2^* \in [1/2, \sqrt{n}/2]$ for $\nu_- = 2$, and can approximate KKT or approximate second-order stationary points be computed faster than exact local minimizers at fixed constant inertia $\nu_- \ge 2$?
+
+\needspace{4\baselineskip}
+\medskip\noindent\textbf{Open Question 10.3: Parameterized Complexity and Fixed-Inertia Structure Beyond Rank One.}\par\nopagebreak\noindent
+Because the outside-sign scalar search of Section~\ref{sec:outside-sign} exploits one-dimensional outside-sign bracketing of the scalar residual and convexity of the frozen solution set alongside two-level parametric simulation of~\cite{OAI26}, it breaks immediately at two negative directions, where Theorem~\ref{thm:ppad} rules out polynomial-time algorithms under standard complexity assumptions. Are there natural geometric or combinatorial restrictions at $\nu_- = 2$---for instance, bounded face lattice complexity, sparse constraint-interaction treewidth, or strictly monotone couplings between the two negative eigendirections---where strongly polynomial algorithms over $\mathbb{R}$ still exist?
+
+\section*{Acknowledgments}
+This work was done overwhelmingly by AI models, steered by the author, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author stands behind every result and claim in this paper and assumes full responsibility for its correctness.
+
+{\raggedright\raggedbottom
+\begin{thebibliography}{17}
+\raggedright
+
+\bibitem{AGMS11}
+B.~Adsul, J.~Garg, R.~Mehta, and M.~Sohoni,
+\emph{Rank-1 bimatrix games: a homeomorphism and a polynomial time algorithm},
+Proc.\ 43rd Annual ACM Symposium on Theory of Computing (STOC 2011), 195--204 (arXiv:1010.3083v2),
+\url{https://doi.org/10.1145/1993636.1993664}
+
+\bibitem{AGMSvS21}
+B.~Adsul, J.~Garg, R.~Mehta, M.~Sohoni, and B.~von~Stengel,
+\emph{Fast algorithms for rank-1 bimatrix games},
+Oper.\ Res.\ \textbf{69} (2021), no.~2, 613--631 (arXiv:1812.04611v4),
+\url{https://doi.org/10.1287/opre.2020.1981}
+
+\bibitem{AZ22}
+A.~A.~Ahmadi and J.~Zhang,
+\emph{On the complexity of finding a local minimizer of a quadratic function over a polytope},
+Math.\ Program.\ \textbf{195} (2022), no.~1--2, 783--792 (arXiv:2008.05558v5),
+\url{https://doi.org/10.1007/s10107-021-01714-2}
+
+\bibitem{COPY}
+X.~Chen, A.~Orfanou, D.~Paparas, and M.~Yannakakis,
+\emph{Rank 2 bimatrix games are PPAD-hard},
+announced rank-two PPAD-hardness (cited as X.~Chen and D.~Paparas, 2019, personal communication, in~\cite{AGMSvS21}).
+
+\bibitem{CX26}
+Y.~Chen and Y.~Xia,
+\emph{Standard quadratic programming is NP-hard with one negative direction},
+preprint (December 10, 2026),
+\url{https://arxiv.org/abs/2612.16731}
+
+\bibitem{CPS09}
+R.~W.~Cottle, J.-S.~Pang, and R.~E.~Stone,
+\emph{The Linear Complementarity Problem},
+Classics in Applied Mathematics, vol.~60, SIAM, Philadelphia, PA, 2009 (originally published by Academic Press, 1992),
+\url{https://doi.org/10.1137/1.9780898719000}
+
+\bibitem{EY07}
+K.~Etessami and M.~Yannakakis,
+\emph{On the complexity of Nash equilibria and other fixed points (extended abstract)},
+Proc.\ 48th Annual IEEE Symposium on Foundations of Computer Science (FOCS 2007), 113--123,
+\url{https://doi.org/10.1109/focs.2007.39}
+
+\bibitem{EY10}
+K.~Etessami and M.~Yannakakis,
+\emph{On the complexity of Nash equilibria and other fixed points},
+SIAM J.\ Comput.\ \textbf{39} (2010), no.~6, 2531--2597,
+\url{https://doi.org/10.1137/080720826}
+
+\bibitem{FGHS24}
+J.~Fearnley, P.~W.~Goldberg, A.~Hollender, and R.~Savani,
+\emph{The complexity of computing KKT solutions of quadratic programs},
+J.\ ACM \textbf{72} (2025), no.~5, 1--48 (preliminary version in STOC 2024, 892--903; arXiv:2311.13738v2),
+\url{https://doi.org/10.1145/3745017}
+
+\bibitem{FFGL08}
+J.~Foniok, K.~Fukuda, B.~G\"artner, and H.-J.~L\"uthi,
+\emph{Pivoting in linear complementarity: two polynomial-time cases},
+Discrete Comput.\ Geom.\ \textbf{42} (2009), no.~2, 187--205 (arXiv:0807.1249v2),
+\url{https://doi.org/10.1007/s00454-009-9182-2}
+
+\bibitem{KT10}
+R.~Kannan and T.~Theobald,
+\emph{Games of fixed rank: a hierarchy of bimatrix games},
+Econom.\ Theory \textbf{42} (2010), no.~1, 157--173 (preliminary version in SODA 2007),
+\url{https://doi.org/10.1007/s00199-009-0436-2}
+
+\bibitem{Kri26}
+A.~Kriebel,
+\emph{A flow reduction for equilibrium uniqueness in rank-one bimatrix games},
+Zenodo preprint (October 13, 2026),
+\url{https://doi.org/10.5281/zenodo.23430642}
+
+\bibitem{Meg79}
+N.~Megiddo,
+\emph{Combinatorial optimization with rational objective functions},
+Math.\ Oper.\ Res.\ \textbf{4} (1979), no.~4, 414--424,
+\url{https://doi.org/10.1287/moor.4.4.414}
+
+\bibitem{Meh14}
+R.~Mehta,
+\emph{Constant rank two-player games are PPAD-hard},
+SIAM J.\ Comput.\ \textbf{47} (2018), no.~5, 1858--1887 (preliminary version in STOC 2014, 545--554; arXiv:1402.3350v2),
+\url{https://doi.org/10.1137/15m1032338}
+
+\bibitem{MK87}
+K.~G.~Murty and S.~N.~Kabadi,
+\emph{Some NP-complete problems in quadratic and nonlinear programming},
+Math.\ Program.\ \textbf{39} (1987), no.~2, 117--129,
+\url{https://doi.org/10.1007/bf02592948}
+
+\bibitem{OAI26}
+OpenAI,
+\emph{Strongly polynomial linear programming},
+preprint (November 24, 2026),
+\url{https://github.com/openai/math}
+
+\bibitem{PV91}
+P.~M.~Pardalos and S.~A.~Vavasis,
+\emph{Quadratic programming with one negative eigenvalue is NP-hard},
+J.\ Global Optim.\ \textbf{1} (1991), no.~1, 15--22,
+\url{https://doi.org/10.1007/bf00120662}
+
+\end{thebibliography}
+}
+
+\end{document}
